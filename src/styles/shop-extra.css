@@ -16,3 +16,53 @@
 .eg-shop .dropdown-menu.show {
   display: block;
 }
+
+/* `.search-submit` is absolutely positioned (`left: 100%`) in the legacy CSS,
+ * so it never counts toward `.search`'s own layout width. At several widths
+ * between 992px and ~1360px (where the input's explicit width and the
+ * search box's left margin change at different breakpoints) that let the
+ * button draw on top of the Messages/Favorite icons that follow it in the
+ * top navbar. Scoped to that one instance only (not the other `.search`
+ * forms, e.g. the mobile dropdown): lay its three children out as a row
+ * instead, so the button's width is always included. */
+.eg-shop .search-menu .search {
+  display: flex;
+  align-items: stretch;
+}
+
+.eg-shop .search-menu .search-submit {
+  position: static;
+  flex: 0 0 auto;
+}
+
+/* Even with the button's width now counted, the icon row itself (Messages,
+ * Favorite, Cart, Jobs, Notification, Orders, sign-in/up or the user's name)
+ * is wider than the space left for it at several widths between 992px and
+ * ~1300px (the same combination of breakpoints), and was overflowing left
+ * on top of the search box. The legacy input widths at those breakpoints
+ * (11em / 15em default / 26em at >=1300px) were measured, with a near-zero
+ * -width probe, to be wider than the room actually left for them — that's
+ * what caused the overlap. These replacement widths are each a bit under
+ * the room available in that band (checked at its narrowest point), so the
+ * box is as wide as it can be without the overlap coming back. */
+.eg-shop .search-menu input.form-control {
+  width: 21em !important;
+}
+
+@media (min-width: 992px) and (max-width: 1068px) {
+  .eg-shop .search-menu input.form-control {
+    width: 8em !important;
+  }
+}
+
+@media (min-width: 1069px) and (max-width: 1259px) {
+  .eg-shop .search-menu input.form-control {
+    width: 13em !important;
+  }
+}
+
+@media (min-width: 1260px) and (max-width: 1299px) {
+  .eg-shop .search-menu input.form-control {
+    width: 18em !important;
+  }
+}

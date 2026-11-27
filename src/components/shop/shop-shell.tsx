@@ -138,12 +138,14 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
                     <i className="fas fa-heart" /> Favorite
                   </Link>
                 </li>
-                <CartMenu summary={cartSummary} />
-                <li className="nav-item">
-                  <Link className="nav-link menu-icon" href={session ? SHOP.jobs : SHOP.login}>
-                    <i className="fas fa-briefcase" /> Jobs
-                  </Link>
-                </li>
+                {session && <CartMenu summary={cartSummary} />}
+                {session && (
+                  <li className="nav-item">
+                    <Link className="nav-link menu-icon" href={SHOP.jobs}>
+                      <i className="fas fa-briefcase" /> Jobs
+                    </Link>
+                  </li>
+                )}
                 <li className="nav-item">
                   <div className="dropdown notification">
                     <Link className="nav-link menu-icon" href={session ? SHOP.notifications : SHOP.login}>
