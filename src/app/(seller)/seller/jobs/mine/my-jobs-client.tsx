@@ -34,25 +34,23 @@ export function MyJobsClient({ initialWon }: { initialWon: boolean }) {
         </div>
       </div>
 
-      <div className={management.toolbar}>
-        <div className={management.toolbarLeft} role="group" aria-label="Which jobs">
-          <button
-            type="button"
-            className={won ? management.actionButton : management.addButton}
-            aria-pressed={!won}
-            onClick={() => setWon(false)}
-          >
-            All I bid on
-          </button>
-          <button
-            type="button"
-            className={won ? management.addButton : management.actionButton}
-            aria-pressed={won}
-            onClick={() => setWon(true)}
-          >
-            Won
-          </button>
-        </div>
+      <div className={shell.segment} role="group" aria-label="Which jobs">
+        <button
+          type="button"
+          className={`${shell.segmentButton} ${!won ? shell.segmentButtonActive : ""}`}
+          aria-pressed={!won}
+          onClick={() => setWon(false)}
+        >
+          All I bid on
+        </button>
+        <button
+          type="button"
+          className={`${shell.segmentButton} ${won ? shell.segmentButtonActive : ""}`}
+          aria-pressed={won}
+          onClick={() => setWon(true)}
+        >
+          Won
+        </button>
       </div>
 
       {error && <p className={management.errorBanner}>{error}</p>}
