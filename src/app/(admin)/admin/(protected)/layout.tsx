@@ -10,6 +10,41 @@ import { useSellerRequestCount } from "@/lib/seller-request-count";
 import { useAuthGuard } from "@/lib/use-auth-guard";
 import styles from "./admin-shell.module.css";
 
+
+/** Small stroke icons (24px grid) for the sidebar. */
+const ICONS: Record<string, string> = {
+  dashboard: "M3 13h8V3H3zM13 21h8v-6h-8zM13 3v6h8V3zM3 21h8v-6H3z",
+  admins: "M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6zM9 12l2 2 4-4",
+  sellers: "M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M9 20v-6h6v6",
+  buyers: "M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8",
+  wishlists: "M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z",
+  orders: "M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0",
+  payments: "M2 6h20v12H2zM2 10h20M6 15h4",
+  geography: "M12 22s8-6.3 8-12a8 8 0 10-16 0c0 5.7 8 12 8 12zM12 13a3 3 0 100-6 3 3 0 000 6z",
+  catalog: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  listing: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+  cms: "M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z",
+  dot: "M12 12h.01",
+  chevron: "M9 6l6 6-6 6",
+};
+
+function Icon({ name, className }: { name: string; className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={ICONS[name] ?? ICONS.dot} />
+    </svg>
+  );
+}
+
 const SELLER_REQUESTS_HREF = "/admin/sellers/requests";
 const SELLERS_HREF = "/admin/sellers";
 const CATALOG_HREF = "/admin/catalog";
@@ -36,23 +71,25 @@ interface NavLeaf {
  * links or groups again (Listing > Product > List). `prefixes` are the paths
  * its pages live under, so the group stays open while one of them is shown. */
 interface NavGroup {
+  icon?: string;
   label: string;
   key: string;
   prefixes: string[];
   children: (NavLeaf | NavGroup)[];
 }
 
-type NavItem = { href: string; label: string; superAdminOnly?: boolean } | NavGroup;
+type NavItem = { href: string; label: string; icon?: string; superAdminOnly?: boolean } | NavGroup;
 
 function isGroup(item: NavLeaf | NavGroup | NavItem): item is NavGroup {
   return "children" in item;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/admin/dashboard", label: "Dashboard" },
-  { href: "/admin/admins", label: "Admins", superAdminOnly: true },
+  { href: "/admin/dashboard", label: "Dashboard", icon: "dashboard" },
+  { href: "/admin/admins", label: "Admins", icon: "admins", superAdminOnly: true },
   {
     label: "Sellers",
+    icon: "sellers",
     key: "sellers",
     prefixes: [SELLERS_HREF],
     children: [
@@ -60,23 +97,11 @@ const NAV_ITEMS: NavItem[] = [
       { href: SELLERS_HREF, label: "Seller List" },
     ],
   },
-  { href: "/admin/buyers", label: "Buyers" },
-  { href: "/admin/wishlists", label: "Wishlists" },
-  {
-    label: "Orders",
-    key: "orders",
-    prefixes: [ORDERS_HREF, CARTS_HREF],
-    children: [
-      { href: ORDERS_HREF, label: "Products" },
-      { href: ORDERS_GIGS_HREF, label: "Gigs" },
-      { href: CARTS_HREF, label: "Carts" },
-    ],
-  },
-  { href: "/admin/payment-gateways", label: "Payment Gateways" },
-  { href: "/admin/geography", label: "Geography" },
-  { href: CATALOG_HREF, label: "Catalog" },
+  { href: "/admin/buyers", label: "Buyers", icon: "buyers" },
+  { href: CATALOG_HREF, label: "Catalog", icon: "catalog" },
   {
     label: "Listing",
+    icon: "listing",
     key: "listing",
     prefixes: [LISTINGS_HREF, GIGS_HREF, JOBS_HREF, BIDDING_HREF],
     children: [
@@ -109,7 +134,21 @@ const NAV_ITEMS: NavItem[] = [
       },
     ],
   },
-  { href: "/admin/cms", label: "CMS" },
+  {
+    label: "Orders",
+    icon: "orders",
+    key: "orders",
+    prefixes: [ORDERS_HREF, CARTS_HREF],
+    children: [
+      { href: ORDERS_HREF, label: "Products" },
+      { href: ORDERS_GIGS_HREF, label: "Gigs" },
+      { href: CARTS_HREF, label: "Carts" },
+    ],
+  },
+  { href: "/admin/wishlists", label: "Wishlists", icon: "wishlists" },
+  { href: "/admin/geography", label: "Geography", icon: "geography" },
+  { href: "/admin/payment-gateways", label: "Payment Gateways", icon: "payments" },
+  { href: "/admin/cms", label: "CMS", icon: "cms" },
 ];
 
 /** A parent entry must not light up while a sibling page that lives under its
@@ -180,16 +219,15 @@ function NavGroupView({
         aria-controls={panelId}
         onClick={() => onToggle(item.key, !open)}
       >
-        <span>
+        {item.icon && <Icon name={item.icon} className={styles.navIcon} />}
+        <span className={styles.navLabel}>
           {item.label}
           {!open && waiting > 0 && <span className={styles.navCount}>{waiting}</span>}
         </span>
-        <span
+        <Icon
+          name="chevron"
           className={`${styles.navChevron} ${open ? styles.navChevronOpen : ""}`}
-          aria-hidden="true"
-        >
-          ▸
-        </span>
+        />
       </button>
       {open && (
         <div id={panelId} className={styles.navSub}>
@@ -251,11 +289,16 @@ export default function AdminProtectedLayout({
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
         <div className={styles.logoRow}>
-          <span className={styles.logo}>
-            <span className={styles.logoDark}>eg</span>
-            <span className={styles.logoGreen}>oola</span>
+          <span className={styles.logoMark} aria-hidden="true">
+            e
           </span>
-          <span className={styles.badge}>Admin Panel</span>
+          <span className={styles.logoText}>
+            <span className={styles.logo}>
+              <span className={styles.logoDark}>eg</span>
+              <span className={styles.logoGreen}>oola</span>
+            </span>
+            <span className={styles.badge}>Admin Panel</span>
+          </span>
         </div>
         <nav className={styles.nav}>
           {NAV_ITEMS.filter(
@@ -282,7 +325,8 @@ export default function AdminProtectedLayout({
                   isNavActive(pathname, item.href) ? styles.navLinkActive : ""
                 }`}
               >
-                {item.label}
+                {item.icon && <Icon name={item.icon} className={styles.navIcon} />}
+                <span className={styles.navLabel}>{item.label}</span>
               </Link>
             ),
           )}
@@ -291,17 +335,30 @@ export default function AdminProtectedLayout({
 
       <div className={styles.main}>
         <header className={styles.topbar}>
-          <span className={styles.userName}>{session.name}</span>
-          <button
-            type="button"
-            className={styles.logoutButton}
-            onClick={() => {
-              logout("admin");
-              router.replace("/admin/login");
-            }}
-          >
-            Log out
-          </button>
+          <div className={styles.greeting}>
+            <span className={styles.greetingSmall}>Welcome back</span>
+            <span className={styles.greetingName}>{session.name}</span>
+          </div>
+          <div className={styles.topRight}>
+            <span className={styles.userChip}>
+              <span className={styles.userAvatar} aria-hidden="true">
+                {(session.name || "A").trim().charAt(0).toUpperCase()}
+              </span>
+              <span className={styles.userName}>
+                {session.admin_type === "admin" ? "Admin" : "Super admin"}
+              </span>
+            </span>
+            <button
+              type="button"
+              className={styles.logoutButton}
+              onClick={() => {
+                logout("admin");
+                router.replace("/admin/login");
+              }}
+            >
+              Log out
+            </button>
+          </div>
         </header>
         <main className={styles.content}>{children}</main>
       </div>
