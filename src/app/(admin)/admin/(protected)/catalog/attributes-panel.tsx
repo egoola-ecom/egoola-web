@@ -452,13 +452,15 @@ function ValuesManager({
                         >
                           {value.is_active ? "Deactivate" : "Activate"}
                         </button>
-                        <button
-                          type="button"
-                          className={`${styles.actionButton} ${styles.actionButtonDanger}`}
-                          onClick={() => handleDelete(value)}
-                        >
-                          Delete
-                        </button>
+                        {false && (
+                          <button
+                            type="button"
+                            className={`${styles.actionButton} ${styles.actionButtonDanger}`}
+                            onClick={() => handleDelete(value)}
+                          >
+                            Delete
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -686,6 +688,7 @@ export function AttributesPanel() {
                       >
                         Edit &amp; values
                       </button>
+                      {false && (
                       <button
                         type="button"
                         className={`${styles.actionButton} ${styles.actionButtonDanger}`}
@@ -693,6 +696,7 @@ export function AttributesPanel() {
                       >
                         Delete
                       </button>
+                      )}
                     </div>
                   </td>
                 </tr>

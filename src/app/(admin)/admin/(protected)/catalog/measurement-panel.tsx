@@ -226,13 +226,15 @@ export function MeasurementPanel() {
                       >
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        className={`${styles.actionButton} ${styles.actionButtonDanger}`}
-                        onClick={() => handleDeleteClick(item)}
-                      >
-                        Delete
-                      </button>
+                      {false && (
+                        <button
+                          type="button"
+                          className={`${styles.actionButton} ${styles.actionButtonDanger}`}
+                          onClick={() => handleDeleteClick(item)}
+                        >
+                          Delete
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

@@ -380,17 +380,19 @@ export function PaymentGatewaysClient() {
                       >
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        className={`${styles.actionButton} ${styles.actionButtonDanger}`}
-                        onClick={() => {
-                          setActionError(null);
-                          setInUse(null);
-                          setConfirmDelete(item);
-                        }}
-                      >
-                        Delete
-                      </button>
+                      {false && (
+                        <button
+                          type="button"
+                          className={`${styles.actionButton} ${styles.actionButtonDanger}`}
+                          onClick={() => {
+                            setActionError(null);
+                            setInUse(null);
+                            setConfirmDelete(item);
+                          }}
+                        >
+                          Delete
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

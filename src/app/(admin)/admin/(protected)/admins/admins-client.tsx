@@ -218,7 +218,7 @@ export function AdminsClient() {
                       >
                         View Details
                       </button>
-                      {item.id !== selfId && (
+                      {false && item.id !== selfId && (
                         <button
                           type="button"
                           className={`${styles.actionButton} ${styles.actionButtonDanger}`}
