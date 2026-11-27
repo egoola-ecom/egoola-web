@@ -1,7 +1,17 @@
+/* Admin shell: deep emerald sidebar, glass topbar, soft canvas. The admin
+ * tokens live on .shell so they never leak into the buyer or seller UI. */
 .shell {
+  --ad-bg: #f3f6f4;
+  --ad-ink: #0f1f18;
+  --ad-side-1: #0a1a13;
+  --ad-side-2: #0f2a20;
+  --ad-line: rgba(255, 255, 255, 0.08);
+  --brand-border: #e4eae6;
+  --surface-muted: #f6f9f7;
   display: flex;
   min-height: 100vh;
-  background: var(--surface-muted);
+  background: var(--ad-bg);
+  color: var(--ad-ink);
 }
 
 .checking {
@@ -13,27 +23,58 @@
   font-size: 0.9rem;
 }
 
+/* ---------- Sidebar ---------- */
 .sidebar {
-  flex: 0 0 15rem;
-  background: var(--brand-charcoal-deep);
-  color: #f1f1f1;
+  flex: 0 0 16.5rem;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  overflow-y: auto;
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgba(44, 208, 131, 0.16), transparent 60%),
+    linear-gradient(180deg, var(--ad-side-2) 0%, var(--ad-side-1) 100%);
+  color: #cfe3d8;
   display: flex;
   flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }
 
 .logoRow {
-  padding: 1.25rem 1.4rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.4rem 1.4rem 1.2rem;
+}
+
+.logoMark {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.65rem;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #3be39a, #1ebf74);
+  color: #06281a;
+  font-weight: 800;
+  font-size: 1.15rem;
+  box-shadow: 0 6px 18px rgba(44, 208, 131, 0.4);
+}
+
+.logoText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
 }
 
 .logo {
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 
 .logoDark {
-  color: #f1f1f1;
+  color: #fff;
 }
 
 .logoGreen {
@@ -41,29 +82,33 @@
 }
 
 .badge {
-  display: block;
-  margin-top: 0.3rem;
-  font-size: 0.68rem;
+  margin-top: 0.25rem;
+  font-size: 0.62rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #a9a9a9;
+  letter-spacing: 0.16em;
+  color: #7fa493;
 }
 
 .nav {
   flex: 1;
-  padding: 1rem 0.75rem;
+  padding: 0.4rem 0.8rem 1.5rem;
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.2rem;
 }
 
 .navLink {
-  display: block;
-  padding: 0.6rem 0.75rem;
-  border-radius: 6px;
-  font-size: 0.9rem;
-  color: #d4d4d4;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.62rem 0.8rem;
+  border-radius: 0.65rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #b9d1c4;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .navLink:hover {
@@ -71,21 +116,28 @@
   color: #fff;
 }
 
-.navLinkActive {
-  background: var(--brand-green);
-  color: #fff;
-  font-weight: 600;
+.navLinkActive,
+.navLinkActive:hover {
+  background: linear-gradient(135deg, rgba(44, 208, 131, 0.95), rgba(30, 191, 116, 0.95));
+  color: #04271a;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(44, 208, 131, 0.28);
 }
 
-.navLinkActive:hover {
-  background: var(--brand-green);
+.navIcon {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+  opacity: 0.9;
+}
+
+.navLabel {
+  flex: 1;
+  min-width: 0;
 }
 
 /* A menu group (Sellers) that opens a short list of pages. */
 .navGroup {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   width: 100%;
   border: none;
   background: transparent;
@@ -100,8 +152,10 @@
 }
 
 .navChevron {
-  font-size: 0.7rem;
-  transition: transform 0.15s ease;
+  width: 0.9rem;
+  height: 0.9rem;
+  opacity: 0.6;
+  transition: transform 0.18s ease;
 }
 
 .navChevronOpen {
@@ -112,45 +166,47 @@
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
-  margin: 0.1rem 0 0.35rem 0.75rem;
-  padding-left: 0.5rem;
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  margin: 0.15rem 0 0.4rem 1.35rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .navSubLink {
-  padding: 0.5rem 0.75rem;
-  font-size: 0.86rem;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.84rem;
 }
 
-/* A group inside a group (Listing > Product): less indent, so a badge still
- * fits beside "Requested Products". */
+/* A group inside a group (Listing > Product). */
 .navSub .navSub {
-  margin-left: 0.25rem;
-  padding-left: 0.25rem;
+  margin-left: 0.3rem;
+  padding-left: 0.3rem;
 }
 
 .navSub .navSub .navSubLink {
   padding: 0.5rem 0.5rem;
 }
 
-/* Count next to "Seller Requests" (requests waiting for an admin). */
+/* Count next to a waiting-for-admin entry. */
 .navCount {
   display: inline-block;
   margin-left: 0.5rem;
-  padding: 0.05rem 0.5rem;
-  font-size: 0.72rem;
+  min-width: 1.35rem;
+  padding: 0.05rem 0.45rem;
+  text-align: center;
+  font-size: 0.7rem;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.45;
   border-radius: 999px;
   background: var(--brand-green);
-  color: #fff;
+  color: #04271a;
 }
 
 .navLinkActive .navCount {
-  background: #fff;
-  color: var(--brand-green-dark);
+  background: #04271a;
+  color: #7ff0bd;
 }
 
+/* ---------- Main ---------- */
 .main {
   flex: 1;
   min-width: 0;
@@ -159,53 +215,115 @@
 }
 
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 0.9rem;
-  padding: 0.9rem 1.75rem;
-  background: #fff;
+  padding: 0.8rem 2rem;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: saturate(160%) blur(12px);
   border-bottom: 1px solid var(--brand-border);
 }
 
+.greeting {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.greetingSmall {
+  font-size: 0.72rem;
+  color: var(--brand-muted);
+}
+
+.greetingName {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ad-ink);
+}
+
+.topRight {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.userChip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem 0.8rem 0.25rem 0.3rem;
+  border: 1px solid var(--brand-border);
+  border-radius: 999px;
+  background: #fff;
+}
+
+.userAvatar {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #04271a;
+  background: linear-gradient(135deg, #5df0b0, #1ebf74);
+}
+
 .userName {
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--ad-ink);
 }
 
 .logoutButton {
   border: 1px solid var(--brand-border);
   background: #fff;
-  color: #444;
+  color: #3b4a42;
   font-size: 0.82rem;
   font-weight: 600;
-  padding: 0.4rem 0.85rem;
-  border-radius: 6px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
 
 .logoutButton:hover {
   border-color: var(--brand-danger);
   color: var(--brand-danger);
+  background: var(--brand-danger-bg);
 }
 
 .content {
   flex: 1;
-  padding: 1.75rem;
+  padding: 2rem;
+  max-width: 100%;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .shell {
     flex-direction: column;
   }
 
   .sidebar {
+    position: static;
+    height: auto;
     flex: 0 0 auto;
   }
 
   .nav {
     flex-direction: row;
     flex-wrap: wrap;
+  }
+
+  .topbar {
+    padding: 0.7rem 1rem;
+  }
+
+  .content {
+    padding: 1.1rem;
   }
 }
