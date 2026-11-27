@@ -6,6 +6,15 @@ import { useRouter } from "next/navigation";
 import shell from "../seller-shell.module.css";
 import { useSeller } from "./seller-context";
 
+const TILES = [
+  { href: "/seller/listings", icon: "🛍️", title: "Listings", text: "Add and manage your products." },
+  { href: "/seller/gigs", icon: "🧰", title: "Gigs", text: "Offer freelance services for sale." },
+  { href: "/seller/jobs", icon: "📋", title: "Job board", text: "Find jobs posted by buyers and bid on them." },
+  { href: "/seller/bids", icon: "📨", title: "My bids", text: "Track the bids you've placed." },
+  { href: "/seller/orders", icon: "📦", title: "Orders", text: "See and fulfil incoming orders." },
+  { href: "/seller/profile", icon: "👤", title: "My profile", text: "Update your details and documents." },
+];
+
 export default function SellerDashboardPage() {
   const router = useRouter();
   const { me } = useSeller();
@@ -20,11 +29,28 @@ export default function SellerDashboardPage() {
   return (
     <div>
       <h1 className={shell.pageTitle}>Seller dashboard</h1>
-      <p className={shell.pageText}>
-        Your account is approved and active. You can add and manage your{" "}
-        <Link href="/seller/listings">listings</Link> now. Freelance gigs, orders, wallet and
-        withdrawals will appear here as they are built.
-      </p>
+      <p className={shell.pageText}>Your home for listings, gigs, jobs and orders.</p>
+
+      <div className={shell.dashWelcome}>
+        <div>
+          <div className={shell.dashWelcomeTitle}>Welcome back, {me.name}</div>
+          <p className={shell.dashWelcomeText}>
+            Your account is approved and active. Everything below is one click away.
+          </p>
+        </div>
+      </div>
+
+      <div className={shell.dashGrid}>
+        {TILES.map((tile) => (
+          <Link key={tile.href} href={tile.href} className={shell.dashTile}>
+            <span className={shell.dashTileIcon} aria-hidden="true">
+              {tile.icon}
+            </span>
+            <div className={shell.dashTileTitle}>{tile.title}</div>
+            <p className={shell.dashTileText}>{tile.text}</p>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }
