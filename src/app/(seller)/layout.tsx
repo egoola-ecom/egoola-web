@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ActorTopbar } from "@/components/actor-topbar";
-import admin from "@/app/(admin)/admin/(protected)/admin-shell.module.css";
 import styles from "@/components/seller-form/seller-form.module.css";
 import { AuthError, clearSession, logout } from "@/lib/auth";
 import { SellerMe, getSellerMe } from "@/lib/seller-me-api";
@@ -117,10 +116,29 @@ const OPERATE_NAV: NavItem[] = [
   },
 ];
 
-const ACCOUNT_NAV: NavItem[] = [
+const ACCOUNT_NAV: NavLeaf[] = [
   { href: "/seller/profile", label: "My profile" },
   { href: "/seller/password", label: "Password" },
 ];
+
+/** Same red/amber/green convention as `sellerStatusClass` in
+ * `listing-status.tsx`, applied to the account as a whole instead of to one
+ * listing/gig. */
+function accountStatus(me: SellerMe): { label: string; className: string } {
+  if (me.verification_status === "rejected") {
+    return { label: "Rejected", className: shell.statusPillRed };
+  }
+  if (me.verification_status !== "verified") {
+    return { label: "Pending review", className: shell.statusPillAmber };
+  }
+  if (!me.can_operate) {
+    return {
+      label: me.status === "suspended" ? "Suspended" : "Paused",
+      className: me.status === "suspended" ? shell.statusPillRed : shell.statusPillAmber,
+    };
+  }
+  return { label: "Active", className: shell.statusPillGreen };
+}
 
 /** "Job board" also covers a job's own page; "Dashboard" is only /seller. */
 function isNavActive(pathname: string, href: string): boolean {
@@ -190,15 +208,17 @@ export default function SellerLayout({
   }
 
   // Everything that is not the seller's own profile needs verified AND active.
-  const items = [...(me.can_operate ? OPERATE_NAV : []), ...ACCOUNT_NAV];
+  const items = me.can_operate ? OPERATE_NAV : [];
+  const status = accountStatus(me);
+  const initial = me.name.trim().charAt(0).toUpperCase() || "S";
 
   function renderLeaf(leaf: NavLeaf, sub: boolean) {
     return (
       <Link
         key={leaf.href}
         href={leaf.href}
-        className={`${admin.navLink} ${sub ? admin.navSubLink : ""} ${
-          isNavActive(pathname, leaf.href) ? admin.navLinkActive : ""
+        className={`${shell.navLink} ${sub ? shell.navSubLink : ""} ${
+          isNavActive(pathname, leaf.href) ? shell.navLinkActive : ""
         }`}
       >
         {leaf.label}
@@ -208,16 +228,16 @@ export default function SellerLayout({
 
   return (
     <SellerContext.Provider value={{ me, setMe: setMeState, reload, handleAuthError }}>
-      <div className={admin.shell}>
-        <aside className={admin.sidebar}>
-          <div className={admin.logoRow}>
-            <span className={admin.logo}>
-              <span className={admin.logoDark}>eg</span>
-              <span className={admin.logoGreen}>oola</span>
+      <div className={shell.shell}>
+        <aside className={shell.sidebar}>
+          <div className={shell.logoRow}>
+            <span className={shell.logo}>
+              <span className={shell.logoDark}>eg</span>
+              <span className={shell.logoGreen}>oola</span>
             </span>
-            <span className={admin.badge}>Seller Panel</span>
+            <span className={shell.badge}>Seller Console</span>
           </div>
-          <nav className={admin.nav} aria-label="Seller sections">
+          <nav className={shell.nav} aria-label="Seller sections">
             {items.map((item) => {
               if (!isGroup(item)) return renderLeaf(item, false);
               const inGroup = item.prefixes.some((prefix) => pathname.startsWith(prefix));
@@ -227,8 +247,8 @@ export default function SellerLayout({
                 <div key={item.key}>
                   <button
                     type="button"
-                    className={`${admin.navLink} ${admin.navGroup} ${
-                      inGroup ? admin.navGroupActive : ""
+                    className={`${shell.navLink} ${shell.navGroup} ${
+                      inGroup ? shell.navGroupActive : ""
                     }`}
                     aria-expanded={open}
                     aria-controls={`nav-${item.key}`}
@@ -236,29 +256,35 @@ export default function SellerLayout({
                   >
                     <span>{item.label}</span>
                     <span
-                      className={`${admin.navChevron} ${open ? admin.navChevronOpen : ""}`}
+                      className={`${shell.navChevron} ${open ? shell.navChevronOpen : ""}`}
                       aria-hidden="true"
                     >
                       ▸
                     </span>
                   </button>
                   {open && (
-                    <div id={`nav-${item.key}`} className={admin.navSub}>
+                    <div id={`nav-${item.key}`} className={shell.navSub}>
                       {item.children.map((child) => renderLeaf(child, true))}
                     </div>
                   )}
                 </div>
               );
             })}
+            {me.can_operate && <div className={shell.navSectionLabel}>Account</div>}
+            {ACCOUNT_NAV.map((item) => renderLeaf(item, false))}
           </nav>
         </aside>
 
-        <div className={admin.main}>
-          <header className={admin.topbar}>
-            <span className={admin.userName}>{me.name}</span>
+        <div className={shell.main}>
+          <header className={shell.topbar}>
+            <span className={shell.userChip}>
+              <span className={shell.userAvatar}>{initial}</span>
+              <span className={shell.userName}>{me.name}</span>
+              <span className={`${shell.statusPill} ${status.className}`}>{status.label}</span>
+            </span>
             <button
               type="button"
-              className={admin.logoutButton}
+              className={shell.logoutButton}
               onClick={() => {
                 logout("seller");
                 router.replace("/login");
@@ -267,7 +293,7 @@ export default function SellerLayout({
               Log out
             </button>
           </header>
-          <main className={admin.content}>
+          <main className={shell.content}>
             <StatusBanner me={me} />
             {children}
           </main>

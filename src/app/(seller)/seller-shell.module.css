@@ -1,97 +1,486 @@
-.page {
-  background: #f7f7f8;
-  min-height: calc(100vh - 3.5rem);
-  padding: 1.5rem 1rem 3rem;
-}
-
-.wrap {
-  max-width: 50rem;
-  margin: 0 auto;
-}
-
-/* The listing screens carry tables and the SKU editor. */
-.wrapWide {
-  max-width: 70rem;
-}
-
-.tabs {
+/* Seller shell: its own identity — a graphite/charcoal console with the brand
+ * green reserved for the active state, deliberately distinct from the admin
+ * panel's emerald gradient sidebar. Tokens live on .shell so they never leak
+ * into the admin or buyer UI (same pattern admin-shell.module.css uses). */
+.shell {
+  --sl-bg: #f5f6f5;
+  --sl-ink: #15181a;
+  --sl-side-1: #121417;
+  --sl-side-2: #1f2328;
+  --sl-line: rgba(255, 255, 255, 0.08);
+  --brand-border: #e3e6e3;
+  --surface-muted: #f6f7f6;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-bottom: 1.25rem;
-  border-bottom: 1px solid var(--brand-border);
+  min-height: 100vh;
+  background: var(--sl-bg);
+  color: var(--sl-ink);
 }
 
-.tab {
-  padding: 0.6rem 1rem;
-  margin-bottom: -1px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #555;
-  border-bottom: 2px solid transparent;
-}
-
-.tab:hover {
-  color: #1a1a1a;
-}
-
-.tabActive {
-  color: var(--brand-green-dark);
-  border-bottom-color: var(--brand-green);
-}
-
-/* The second row under the Listing tab: Product | Gigs. */
-.subTabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: -0.5rem 0 1.25rem;
-}
-
-.subTab {
-  padding: 0.3rem 0.85rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #555;
-  border: 1px solid var(--brand-border);
-  border-radius: 999px;
-  background: #fff;
-}
-
-.subTab:hover {
-  color: #1a1a1a;
-}
-
-.subTabActive {
-  color: #fff;
-  background: var(--brand-green);
-  border-color: var(--brand-green);
-}
-
-.subTabActive:hover {
-  color: #fff;
-}
-
+.checking,
 .state {
+  min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 40vh;
-  padding: 1rem;
-  text-align: center;
   color: var(--brand-muted);
+  font-size: 0.9rem;
 }
 
-.pageTitle {
-  font-size: 1.4rem;
+/* ---------- Sidebar ---------- */
+.sidebar {
+  flex: 0 0 16.5rem;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  overflow-y: auto;
+  background:
+    radial-gradient(130% 70% at 100% 100%, rgba(44, 208, 131, 0.14), transparent 60%),
+    linear-gradient(180deg, var(--sl-side-2) 0%, var(--sl-side-1) 100%);
+  color: #c7ccc9;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+.logoRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.4rem 1.4rem 1.2rem;
+  border-bottom: 1px solid var(--sl-line);
+}
+
+.logo {
+  font-size: 1.2rem;
   font-weight: 700;
-  color: #1a1a1a;
-  margin-bottom: 0.35rem;
+  letter-spacing: -0.02em;
+}
+
+.logoDark {
+  color: #fff;
+}
+
+.logoGreen {
+  color: var(--brand-green);
+}
+
+.logoText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.badge {
+  margin-top: 0.25rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: #8a9a92;
+}
+
+.nav {
+  flex: 1;
+  padding: 0.6rem 0.8rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.navSectionLabel {
+  margin: 1.1rem 0.8rem 0.3rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #6b7a73;
+}
+
+.navLink {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.62rem 0.8rem;
+  border-radius: 0.65rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #adb6b0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.navLink:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.navLinkActive,
+.navLinkActive:hover {
+  background: linear-gradient(135deg, rgba(44, 208, 131, 0.95), rgba(30, 191, 116, 0.95));
+  color: #04271a;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(44, 208, 131, 0.25);
+}
+
+.navGroup {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.navGroupActive {
+  color: #fff;
+  font-weight: 600;
+}
+
+.navChevron {
+  width: 0.9rem;
+  height: 0.9rem;
+  opacity: 0.6;
+  transition: transform 0.18s ease;
+}
+
+.navChevronOpen {
+  transform: rotate(90deg);
+}
+
+.navSub {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0.15rem 0 0.4rem 1.35rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.navSubLink {
+  padding: 0.5rem 0.7rem;
+  font-size: 0.84rem;
+}
+
+/* ---------- Main ---------- */
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding: 0.8rem 2rem;
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: saturate(160%) blur(12px);
+  border-bottom: 1px solid var(--brand-border);
+}
+
+.topRight {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.userChip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.userAvatar {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #04271a;
+  background: linear-gradient(135deg, #5df0b0, #1ebf74);
+  flex-shrink: 0;
+}
+
+.userName {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--sl-ink);
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.statusPill::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.statusPillGreen {
+  background: #e6f9ef;
+  color: #0d7a4b;
+}
+
+.statusPillAmber {
+  background: #fff4de;
+  color: #b25e09;
+}
+
+.statusPillRed {
+  background: #feecec;
+  color: #b42318;
+}
+
+.logoutButton {
+  border: 1px solid var(--brand-border);
+  background: #fff;
+  color: #3b4a42;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.logoutButton:hover {
+  border-color: var(--brand-danger);
+  color: var(--brand-danger);
+  background: var(--brand-danger-bg);
+}
+
+.content {
+  flex: 1;
+  padding: 2rem;
+  max-width: 100%;
+}
+
+@media (max-width: 900px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    position: static;
+    height: auto;
+    flex: 0 0 auto;
+  }
+
+  .nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .topbar {
+    padding: 0.7rem 1rem;
+  }
+
+  .content {
+    padding: 1.1rem;
+  }
+}
+
+/* ---------- Page header (used by every list/detail/locked-gate page) ---------- */
+.pageTitle {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #0f1715;
+  margin-bottom: 0.3rem;
 }
 
 .pageText {
   font-size: 0.92rem;
   line-height: 1.55;
-  color: #555;
+  color: #5c6a63;
   margin-bottom: 1.25rem;
+}
+
+/* ---------- Locked-gate card (listings/gigs/jobs/bids/orders when the
+ * seller cannot operate yet) ---------- */
+.lockedWrap {
+  display: flex;
+  justify-content: center;
+  padding: 2.5rem 1rem;
+}
+
+.lockedCard {
+  max-width: 28rem;
+  width: 100%;
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--brand-border);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 31, 24, 0.04), 0 10px 30px rgba(15, 31, 24, 0.04);
+  padding: 2rem 1.75rem;
+}
+
+.lockedIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  background: #fff4de;
+  color: #b25e09;
+  font-size: 1.4rem;
+}
+
+.lockedCard .pageTitle {
+  font-size: 1.2rem;
+  margin-bottom: 0.5rem;
+}
+
+.lockedCard .pageText {
+  margin-bottom: 1.25rem;
+}
+
+.lockedLink {
+  display: inline-block;
+  padding: 0.6rem 1.3rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #04271a;
+  background: linear-gradient(135deg, #34dc8f, #1ebf74);
+  border-radius: 10px;
+  box-shadow: 0 6px 16px rgba(44, 208, 131, 0.3);
+}
+
+.lockedLink:hover {
+  filter: brightness(1.05);
+}
+
+/* ---------- Dashboard ---------- */
+.dashWelcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: #fff;
+  border: 1px solid var(--brand-border);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 31, 24, 0.04), 0 10px 30px rgba(15, 31, 24, 0.04);
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.75rem;
+}
+
+.dashWelcomeTitle {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0f1715;
+}
+
+.dashWelcomeText {
+  margin-top: 0.3rem;
+  font-size: 0.88rem;
+  color: #5c6a63;
+  max-width: 34rem;
+}
+
+.dashGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.dashTile {
+  display: block;
+  background: #fff;
+  border: 1px solid var(--brand-border);
+  border-radius: 14px;
+  padding: 1.25rem;
+  box-shadow: 0 1px 2px rgba(15, 31, 24, 0.04);
+  transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.dashTile:hover {
+  border-color: var(--brand-green);
+  box-shadow: 0 10px 24px rgba(15, 31, 24, 0.08);
+  transform: translateY(-2px);
+}
+
+.dashTileIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.85rem;
+  border-radius: 10px;
+  background: #e6f9ef;
+  color: #0d7a4b;
+  font-size: 1.1rem;
+}
+
+.dashTileTitle {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #0f1715;
+}
+
+.dashTileText {
+  margin-top: 0.3rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #6b7a73;
+}
+
+/* ---------- Segmented control (my-jobs view toggle) ---------- */
+.segment {
+  display: inline-flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  margin-bottom: 1rem;
+  background: var(--surface-muted);
+  border: 1px solid var(--brand-border);
+  border-radius: 999px;
+}
+
+.segmentButton {
+  border: none;
+  background: transparent;
+  color: #5c6a63;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.segmentButton:hover {
+  color: #0f1715;
+}
+
+.segmentButtonActive,
+.segmentButtonActive:hover {
+  background: #fff;
+  color: #0d7a4b;
+  box-shadow: 0 1px 4px rgba(15, 31, 24, 0.1);
 }
