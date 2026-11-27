@@ -23,10 +23,17 @@ export default function GigsLayout({ children }: Readonly<{ children: React.Reac
   }
 
   return (
-    <div>
-      <h1 className={shell.pageTitle}>{title}</h1>
-      <p className={shell.pageText}>{text}</p>
-      <Link href="/seller/profile">Go to my profile</Link>
+    <div className={shell.lockedWrap}>
+      <div className={shell.lockedCard}>
+        <span className={shell.lockedIcon} aria-hidden="true">
+          🔒
+        </span>
+        <h1 className={shell.pageTitle}>{title}</h1>
+        <p className={shell.pageText}>{text}</p>
+        <Link href="/seller/profile" className={shell.lockedLink}>
+          Go to my profile
+        </Link>
+      </div>
     </div>
   );
 }
