@@ -28,8 +28,9 @@
 
 .card {
   background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--brand-border);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 31, 24, 0.04), 0 10px 30px rgba(15, 31, 24, 0.06);
   padding: 1.75rem;
 }
 
@@ -165,7 +166,7 @@
   font-size: 0.86rem;
   font-weight: 600;
   color: var(--brand-green-dark);
-  border-radius: 6px;
+  border-radius: 10px;
   cursor: pointer;
 }
 
@@ -287,13 +288,17 @@
   padding: 0.7rem 1.4rem;
   font-size: 0.92rem;
   font-weight: 700;
-  color: #fff;
-  background: var(--brand-green);
-  border-radius: 6px;
+  color: #04271a;
+  background: linear-gradient(135deg, #34dc8f, #1ebf74);
+  border-radius: 10px;
+  box-shadow: 0 6px 16px rgba(44, 208, 131, 0.3);
+  transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
 }
 
 .primaryLink:hover {
-  background: var(--brand-green-dark);
+  filter: brightness(1.05);
+  box-shadow: 0 8px 22px rgba(44, 208, 131, 0.4);
+  transform: translateY(-1px);
 }
 
 .secondaryLink {
@@ -303,12 +308,15 @@
   font-weight: 600;
   color: #333;
   border: 1px solid var(--brand-border);
-  border-radius: 6px;
+  border-radius: 10px;
   background: #fff;
+  transition: all 0.15s ease;
 }
 
 .secondaryLink:hover {
   border-color: var(--brand-green);
+  color: #0d7a4b;
+  background: #f1fbf6;
 }
 
 @media (max-width: 36rem) {
@@ -349,7 +357,7 @@
   padding: 0.85rem 1rem;
   font-size: 0.92rem;
   line-height: 1.5;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid;
 }
 
@@ -474,10 +482,11 @@
   width: 4.5rem;
   height: 4.5rem;
   border-radius: 50%;
-  background: rgba(44, 208, 131, 0.16);
-  color: var(--brand-green-dark);
+  background: linear-gradient(135deg, #e3f8ee, #c8f0dc);
+  color: #0d7a4b;
   font-size: 1.3rem;
   font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(44, 208, 131, 0.25);
 }
 
 .stickyBar {
@@ -501,12 +510,15 @@
   font-size: 0.88rem;
   font-weight: 600;
   color: #333;
-  border-radius: 6px;
+  border-radius: 10px;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
 
 .secondaryButton:hover:not(:disabled) {
   border-color: var(--brand-green);
+  color: #0d7a4b;
+  background: #f1fbf6;
 }
 
 .secondaryButton:disabled {
@@ -521,6 +533,6 @@
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--brand-danger-dark);
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
 }
