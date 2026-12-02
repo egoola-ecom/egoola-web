@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  cancelOrder,
   canCancel,
+  canPayNow,
+  cancelOrder,
   getOrder,
   orderProblem,
   type Order,
@@ -15,9 +16,20 @@ import { placeText } from "@/lib/buyer/buyer-addresses-api";
 import { isSignedOut } from "@/lib/buyer/cart-errors";
 import { loginUrlFor } from "@/lib/buyer/login-redirect";
 import { isNotFound } from "@/lib/buyer/public-fetch";
+import { createReview, listMyReviews } from "@/lib/buyer/reviews-api";
+import { ApiError } from "@/lib/api";
+import { useQueryParams } from "../browse/use-query-params";
 import { durationText, PRICE_UNIT, taka } from "../money";
 import { SHOP } from "../shop-links";
 import { ORDER_STATUS, OrderStatusBadge, OrderTypeBadge, PAYMENT_STATUS, PaymentStatusBadge, dateTimeText } from "./order-status";
+import { PayNowModal } from "./pay-now-modal";
+
+const PAYMENT_QUERY_BANNER: Record<string, { tone: "success" | "danger"; text: string }> = {
+  success: { tone: "success", text: "Payment received — thank you!" },
+  failed: { tone: "danger", text: "That payment didn't go through. You can pay again below." },
+  error: { tone: "danger", text: "We couldn't reach the payment provider. Please try again in a moment." },
+  not_found: { tone: "danger", text: "We couldn't match that payment to an order. Check My orders, or contact support." },
+};
 
 function Timeline<S extends string>({
   rows,
@@ -51,8 +63,59 @@ function Timeline<S extends string>({
   );
 }
 
+// "completed" is a job-order-only status and never appears on `Order["status"]`
+// here (see OrderStatus) — "delivered" is as far as a product/gig order goes.
+const REVIEWABLE: Order["status"][] = ["delivered"];
+
+function ReviewForm({ listingId, orderId, onDone }: { listingId: number; orderId: number; onDone: () => void }) {
+  const [content, setContent] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    try {
+      await createReview({ order: orderId, listing: listingId, content: content.trim() });
+      onDone();
+    } catch (err) {
+      const message =
+        err instanceof ApiError && err.body && typeof err.body === "object"
+          ? Object.values(err.body as Record<string, unknown>)
+              .flat()
+              .find((v): v is string => typeof v === "string")
+          : null;
+      setError(message ?? "Couldn't submit your review. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-2" data-testid="review-form">
+      <textarea
+        className="form-control form-control-sm mb-1"
+        rows={2}
+        placeholder="Write a review for this item…"
+        value={content}
+        onChange={(e) => setContent(e.target.value)}
+      />
+      {error && <p className="text-danger small mb-1">{error}</p>}
+      <button
+        type="button"
+        className="btn btn-sm btn-success"
+        disabled={busy || content.trim().length === 0}
+        onClick={() => void submit()}
+      >
+        {busy ? "Submitting…" : "Submit review"}
+      </button>
+    </div>
+  );
+}
+
 export function OrderDetailScreen({ id }: { id: number }) {
   const router = useRouter();
+  const { get } = useQueryParams();
   const [order, setOrder] = useState<Order | null>(null);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,12 +123,21 @@ export function OrderDetailScreen({ id }: { id: number }) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [reviewedListings, setReviewedListings] = useState<Set<number> | null>(null);
+  const [payingOpen, setPayingOpen] = useState(false);
+
+  const paymentBanner = PAYMENT_QUERY_BANNER[get("payment")];
 
   const load = useCallback(() => {
     return getOrder(id)
       .then((next) => {
         setOrder(next);
         setError(null);
+        if (REVIEWABLE.includes(next.status)) {
+          void listMyReviews({ order: id }).then((page) => {
+            setReviewedListings(new Set(page.results.map((r) => r.listing)));
+          });
+        }
       })
       .catch((err) => {
         if (isSignedOut(err)) router.replace(loginUrlFor(window.location.pathname));
@@ -140,6 +212,12 @@ export function OrderDetailScreen({ id }: { id: number }) {
         )}
       </div>
 
+      {paymentBanner && (
+        <p className={`alert alert-${paymentBanner.tone}`} role="alert" data-testid="payment-query-banner">
+          {paymentBanner.text}
+        </p>
+      )}
+
       {notice && (
         <p className="alert alert-danger" role="alert" data-testid="order-notice">
           {notice}
@@ -199,7 +277,22 @@ export function OrderDetailScreen({ id }: { id: number }) {
                 <tbody>
                   {order.items.map((item) => (
                     <tr key={item.id} data-testid="order-item">
-                      <td>{item.title_snapshot}</td>
+                      <td>
+                        {item.title_snapshot}
+                        {REVIEWABLE.includes(order.status) &&
+                          reviewedListings &&
+                          (reviewedListings.has(item.listing) ? (
+                            <p className="text-muted small mb-0 mt-1">Reviewed</p>
+                          ) : (
+                            <ReviewForm
+                              listingId={item.listing}
+                              orderId={order.id}
+                              onDone={() =>
+                                setReviewedListings((current) => new Set([...(current ?? []), item.listing]))
+                              }
+                            />
+                          ))}
+                      </td>
                       <td className="text-right">
                         {taka(item.price_snapshot)}
                         {item.qty == null && item.price_type_snapshot && item.price_type_snapshot !== "fixed" && (
@@ -258,19 +351,51 @@ export function OrderDetailScreen({ id }: { id: number }) {
             </div>
           )}
 
-          {order.payment && (
-            <div className="bg-white border p-3 mb-3" data-testid="order-payment">
-              <h6>
-                Payment <PaymentStatusBadge status={order.payment.status} />
-              </h6>
-              <p className="mb-2 small">
-                {order.payment.method} · {taka(order.payment.amount)}
-              </p>
-              <Timeline rows={order.payment.status_histories} labels={PAYMENT_STATUS} testId="payment-timeline" />
+          {order.payments.length > 0 && (
+            <div className="bg-white border p-3 mb-3" data-testid="order-payments">
+              <div className="d-flex justify-content-between align-items-center mb-2">
+                <h6 className="mb-0">Payments</h6>
+                {canPayNow(order) && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-success"
+                    data-testid="pay-now"
+                    onClick={() => setPayingOpen(true)}
+                  >
+                    Pay now
+                  </button>
+                )}
+              </div>
+              {order.payments.map((payment, index) => (
+                <div
+                  key={payment.id}
+                  className={index > 0 ? "border-top pt-2 mt-2" : ""}
+                  data-testid="order-payment-row"
+                >
+                  <div className="d-flex justify-content-between align-items-center mb-1">
+                    <span className="small">
+                      {payment.method} · {taka(payment.amount)}
+                    </span>
+                    <PaymentStatusBadge status={payment.status} />
+                  </div>
+                  <Timeline rows={payment.status_histories} labels={PAYMENT_STATUS} testId={`payment-timeline-${payment.id}`} />
+                </div>
+              ))}
             </div>
           )}
         </div>
       </div>
+
+      {payingOpen && (
+        <PayNowModal
+          orderId={order.id}
+          onClose={() => setPayingOpen(false)}
+          onPaid={() => {
+            setPayingOpen(false);
+            void load();
+          }}
+        />
+      )}
     </div>
   );
 }

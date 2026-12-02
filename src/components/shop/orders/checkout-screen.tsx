@@ -70,7 +70,10 @@ export function CheckoutScreen() {
     try {
       const order = await checkout({ cart: data.cart.id, address: addressId, payment_gateway: gatewayId });
       notifyCartChanged();
-      router.push(SHOP.order(order.id));
+      // bKash (or any gateway needing the buyer sent off-site) hands back a
+      // redirect_url here — Cash on Delivery doesn't, straight to the order.
+      if (order.redirect_url) window.location.href = order.redirect_url;
+      else router.push(SHOP.order(order.id));
     } catch (err) {
       if (isSignedOut(err)) signOut();
       else setProblem(orderProblem(err));
@@ -173,15 +176,19 @@ export function CheckoutScreen() {
                 No payment method is available right now. Please try again later.
               </p>
             ) : gateways.length === 1 ? (
-              <p className="mb-0" data-testid="checkout-gateway">
-                {gateways[0].name}
-                {gateways[0].slug === "cash-on-delivery" && <span className="text-muted small"> — pay when it arrives</span>}
-              </p>
+              <div data-testid="checkout-gateway">
+                <p className="mb-0">
+                  {gateways[0].name}
+                  {gateways[0].slug === "cash-on-delivery" && <span className="text-muted small"> — pay when it arrives</span>}
+                </p>
+                {gateways[0].description && <p className="text-muted small mb-0">{gateways[0].description}</p>}
+              </div>
             ) : (
               gateways.map((g) => (
                 <label key={g.id} className="d-block mb-1">
                   <input type="radio" name="gateway" className="mr-2" checked={gatewayId === g.id} onChange={() => setGatewayId(g.id)} />
                   {g.name}
+                  {g.description && <span className="text-muted small d-block ml-4">{g.description}</span>}
                 </label>
               ))
             )}

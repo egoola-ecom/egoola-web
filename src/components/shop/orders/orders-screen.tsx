@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { listOrders, orderProblem, type OrderRow, type OrderType } from "@/lib/buyer/buyer-orders-api";
+import { canPayNow, listOrders, orderProblem, type OrderRow, type OrderType } from "@/lib/buyer/buyer-orders-api";
 import { isSignedOut } from "@/lib/buyer/cart-errors";
 import { loginUrlFor } from "@/lib/buyer/login-redirect";
 import { isInvalidPage } from "@/lib/buyer/public-fetch";
@@ -15,6 +15,7 @@ import { dateText } from "../jobs/job-status";
 import { taka } from "../money";
 import { SHOP } from "../shop-links";
 import { OrderStatusBadge, OrderTypeBadge, PaymentStatusBadge } from "./order-status";
+import { PayNowModal } from "./pay-now-modal";
 
 const PAGE_SIZE = 10;
 
@@ -27,6 +28,7 @@ export function OrdersScreen() {
   const [data, setData] = useState<PageResult<OrderRow> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pastEnd, setPastEnd] = useState(false);
+  const [payingOrderId, setPayingOrderId] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,6 +51,16 @@ export function OrdersScreen() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, orderType]);
+
+  /** After "Pay now" switches to Cash on Delivery (no redirect): the list
+   * row's payment_status needs to catch up. Simplest correct refresh —
+   * re-run the same query, same page, no cancellation dance needed since
+   * this only ever runs from a user click while the screen is mounted. */
+  function reloadAfterPay() {
+    listOrders({ page, page_size: PAGE_SIZE, order_type: orderType || undefined })
+      .then((res) => setData(res))
+      .catch(() => undefined);
+  }
 
   return (
     <div className="container-fluid p-587 my-3">
@@ -107,52 +119,69 @@ export function OrdersScreen() {
             {data.results.map((order) => {
               const avatar = resolveMediaUrl(order.seller?.profile_pic_url ?? null);
               return (
-                <Link
-                  key={order.id}
-                  href={SHOP.order(order.id)}
-                  className="d-block bg-white border rounded p-3 mb-2 text-dark text-decoration-none"
-                  data-testid="order-row"
-                  data-order-id={order.id}
-                >
-                  <div className="d-flex justify-content-between flex-wrap align-items-center">
-                    <div className="d-flex align-items-center">
-                      {avatar ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={avatar} alt="" width={36} height={36} className="rounded-circle mr-2" style={{ objectFit: "cover" }} />
-                      ) : (
-                        <span
-                          className="rounded-circle bg-light border d-inline-flex align-items-center justify-content-center mr-2"
-                          style={{ width: 36, height: 36 }}
-                          aria-hidden
-                        >
-                          <i className="fas fa-store" />
-                        </span>
-                      )}
-                      <div>
-                        <strong>{order.seller?.name ?? "Egoola"}</strong>
-                        <div className="small text-muted">
-                          Order #{order.id} · placed {dateText(order.created_at)}
+                <div key={order.id} className="bg-white border rounded p-3 mb-2" data-testid="order-row" data-order-id={order.id}>
+                  <Link href={SHOP.order(order.id)} className="d-block text-dark text-decoration-none">
+                    <div className="d-flex justify-content-between flex-wrap align-items-center">
+                      <div className="d-flex align-items-center">
+                        {avatar ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={avatar} alt="" width={36} height={36} className="rounded-circle mr-2" style={{ objectFit: "cover" }} />
+                        ) : (
+                          <span
+                            className="rounded-circle bg-light border d-inline-flex align-items-center justify-content-center mr-2"
+                            style={{ width: 36, height: 36 }}
+                            aria-hidden
+                          >
+                            <i className="fas fa-store" />
+                          </span>
+                        )}
+                        <div>
+                          <strong>{order.seller?.name ?? "Egoola"}</strong>
+                          <div className="small text-muted">
+                            Order #{order.id} · placed {dateText(order.created_at)}
+                          </div>
                         </div>
                       </div>
+                      <div className="text-right">
+                        <OrderTypeBadge type={order.order_type} /> <OrderStatusBadge status={order.status} />
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <OrderTypeBadge type={order.order_type} /> <OrderStatusBadge status={order.status} />
+                    <div className="mt-2 small d-flex justify-content-between flex-wrap">
+                      <span>
+                        To pay: <strong data-testid="order-payable">{taka(order.payable)}</strong>
+                      </span>
+                      <span>
+                        Payment: <PaymentStatusBadge status={order.payment_status} />
+                      </span>
                     </div>
-                  </div>
-                  <div className="mt-2 small d-flex justify-content-between flex-wrap">
-                    <span>
-                      To pay: <strong data-testid="order-payable">{taka(order.payable)}</strong>
-                    </span>
-                    <span>
-                      Payment: <PaymentStatusBadge status={order.payment_status} />
-                    </span>
-                  </div>
-                </Link>
+                  </Link>
+                  {canPayNow(order) && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-success mt-2"
+                      data-testid="pay-now"
+                      onClick={() => setPayingOrderId(order.id)}
+                    >
+                      Pay now
+                    </button>
+                  )}
+                </div>
               );
             })}
           </div>
           <Pager page={data.page} totalPages={data.total_pages} onPage={(n) => update({ page: String(n) })} />
         </>
+      )}
+
+      {payingOrderId !== null && (
+        <PayNowModal
+          orderId={payingOrderId}
+          onClose={() => setPayingOrderId(null)}
+          onPaid={() => {
+            setPayingOrderId(null);
+            reloadAfterPay();
+          }}
+        />
       )}
     </div>
   );
