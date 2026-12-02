@@ -58,6 +58,7 @@ const GIGS_HREF = "/seller/gigs";
 const JOBS_HREF = "/seller/jobs";
 const BIDS_HREF = "/seller/bids";
 const ORDERS_HREF = "/seller/orders";
+const PAYMENTS_HREF = "/seller/payments";
 
 const JOBS_MINE_HREF = `${JOBS_HREF}/mine`;
 const ORDERS_GIGS_HREF = `${ORDERS_HREF}/gigs`;
@@ -114,6 +115,9 @@ const OPERATE_NAV: NavItem[] = [
       { href: ORDERS_GIGS_HREF, label: "Gigs" },
     ],
   },
+  { href: PAYMENTS_HREF, label: "Payments" },
+  { href: "/seller/reviews", label: "Reviews" },
+  { href: "/seller/wallet", label: "Wallet" },
 ];
 
 const ACCOUNT_NAV: NavLeaf[] = [
