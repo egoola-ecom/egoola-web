@@ -38,7 +38,7 @@ function GatewayForm({
   onCancel: () => void;
   onSubmit: (input: PaymentGatewayInput) => void;
 }) {
-  const [isActive, setIsActive] = useState(initial?.is_active ?? true);
+  const [isActive, setIsActive] = useState(initial?.is_active ?? false);
   const [icon, setIcon] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(initial?.icon_url ?? null);
   const [iconError, setIconError] = useState<string | null>(null);
@@ -56,7 +56,14 @@ function GatewayForm({
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    onSubmit({ name: String(data.get("name") ?? "").trim(), is_active: isActive, icon });
+    onSubmit({
+      name: String(data.get("name") ?? "").trim(),
+      name_bn: String(data.get("name_bn") ?? "").trim() || null,
+      description: String(data.get("description") ?? "").trim() || null,
+      description_bn: String(data.get("description_bn") ?? "").trim() || null,
+      is_active: isActive,
+      icon,
+    });
   }
 
   const iconProblem = iconError ?? fieldErrors.icon?.[0];
@@ -77,6 +84,47 @@ function GatewayForm({
             required
           />
           {fieldErrors.name?.[0] && <p className={styles.fieldError}>{fieldErrors.name[0]}</p>}
+        </div>
+
+        <div className={`${styles.field} ${styles.formGridFull}`}>
+          <label className={styles.label} htmlFor="gateway-name-bn">
+            Name (Bangla)
+          </label>
+          <input
+            id="gateway-name-bn"
+            name="name_bn"
+            className={styles.input}
+            defaultValue={initial?.name_bn ?? ""}
+          />
+          {fieldErrors.name_bn?.[0] && <p className={styles.fieldError}>{fieldErrors.name_bn[0]}</p>}
+        </div>
+
+        <div className={`${styles.field} ${styles.formGridFull}`}>
+          <label className={styles.label} htmlFor="gateway-description">
+            Description
+          </label>
+          <textarea
+            id="gateway-description"
+            name="description"
+            className={styles.textarea}
+            defaultValue={initial?.description ?? ""}
+          />
+          {fieldErrors.description?.[0] && <p className={styles.fieldError}>{fieldErrors.description[0]}</p>}
+        </div>
+
+        <div className={`${styles.field} ${styles.formGridFull}`}>
+          <label className={styles.label} htmlFor="gateway-description-bn">
+            Description (Bangla)
+          </label>
+          <textarea
+            id="gateway-description-bn"
+            name="description_bn"
+            className={styles.textarea}
+            defaultValue={initial?.description_bn ?? ""}
+          />
+          {fieldErrors.description_bn?.[0] && (
+            <p className={styles.fieldError}>{fieldErrors.description_bn[0]}</p>
+          )}
         </div>
 
         <div className={`${styles.field} ${styles.formGridFull}`}>

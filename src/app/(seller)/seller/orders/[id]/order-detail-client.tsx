@@ -12,9 +12,11 @@ import { describeLoadError } from "@/lib/load-error";
 import {
   OrderMove,
   SellerOrder,
+  canMarkPaid,
   getSellerOrder,
   moveSellerOrder,
   nextMoves,
+  setSellerOrderPaid,
 } from "@/lib/seller-order-api";
 import { parseFieldErrors } from "@/lib/use-managed-list";
 import shell from "../../../seller-shell.module.css";
@@ -68,7 +70,7 @@ function Timeline<S extends string>({
   labels,
   testId,
 }: {
-  rows: { id: number; previous_status: S | null; current_status: S; reason?: string | null; creator_name: string | null; created_at: string }[];
+  rows: { id: number; previous_status: S | null; current_status: S; reason?: string | null; notes?: string | null; creator_name: string | null; created_at: string }[];
   labels: Record<string, string>;
   testId: string;
 }) {
@@ -93,6 +95,11 @@ function Timeline<S extends string>({
               <span>Reason: {row.reason}</span>
             </div>
           )}
+          {row.notes && (
+            <div className={management.changeBody}>
+              <span>Note: {row.notes}</span>
+            </div>
+          )}
         </li>
       ))}
     </ul>
@@ -110,6 +117,8 @@ export function OrderDetailClient({ id }: { id: number }) {
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [markingPaid, setMarkingPaid] = useState(false);
+  const [markPaidError, setMarkPaidError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -163,6 +172,20 @@ export function OrderDetailClient({ id }: { id: number }) {
       }
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function markPaid() {
+    if (markingPaid) return;
+    setMarkingPaid(true);
+    setMarkPaidError(null);
+    try {
+      setOrder(await setSellerOrderPaid(id));
+    } catch (err) {
+      if (fail(err) == null) return;
+      setMarkPaidError(errorText(err));
+    } finally {
+      setMarkingPaid(false);
     }
   }
 
@@ -298,21 +321,43 @@ export function OrderDetailClient({ id }: { id: number }) {
         </div>
       )}
 
-      {order.payment && (
-        <div className={management.detailCard} data-testid="order-payment">
-          <h2 className={management.detailCardTitle}>Payment</h2>
-          <div className={management.formGrid}>
-            <ReadonlyField label="Method" value={order.payment.method} />
-            <ReadonlyField label="Amount" value={formatMoney(order.payment.amount)} />
-            <div className={management.field}>
-              <span className={management.label}>Status</span>
-              <p className={management.readonlyValue}>
-                <PaymentStatusBadge status={order.payment.status} />
-              </p>
-            </div>
+      {order.payments.length > 0 && (
+        <div className={management.detailCard} data-testid="order-payments">
+          <div className={management.detailHeader} style={{ marginBottom: 0 }}>
+            <h2 className={management.detailCardTitle}>Payments</h2>
+            {canMarkPaid(order) && (
+              <button
+                type="button"
+                className={management.actionButton}
+                data-testid="mark-paid"
+                disabled={markingPaid}
+                onClick={() => void markPaid()}
+              >
+                {markingPaid ? "Marking…" : "Mark as paid"}
+              </button>
+            )}
           </div>
-          <h3 className={management.detailCardSubtitle}>Payment history</h3>
-          <Timeline rows={order.payment.status_histories} labels={PAYMENT_STATUS_LABEL} testId="payment-timeline" />
+          {markPaidError && (
+            <p className={management.errorBanner} role="alert" data-testid="mark-paid-error">
+              {markPaidError}
+            </p>
+          )}
+          {order.payments.map((payment, index) => (
+            <div key={payment.id} data-testid="order-payment-row" style={index > 0 ? { marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid var(--brand-border)" } : undefined}>
+              <div className={management.formGrid}>
+                <ReadonlyField label="Method" value={payment.method} />
+                <ReadonlyField label="Amount" value={formatMoney(payment.amount)} />
+                <div className={management.field}>
+                  <span className={management.label}>Status</span>
+                  <p className={management.readonlyValue}>
+                    <PaymentStatusBadge status={payment.status} />
+                  </p>
+                </div>
+              </div>
+              <h3 className={management.detailCardSubtitle}>Payment history</h3>
+              <Timeline rows={payment.status_histories} labels={PAYMENT_STATUS_LABEL} testId={`payment-timeline-${payment.id}`} />
+            </div>
+          ))}
         </div>
       )}
 

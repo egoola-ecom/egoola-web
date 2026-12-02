@@ -13,11 +13,11 @@ import {
   itemRateUnit,
 } from "@/components/order-status";
 import { Modal } from "@/components/modal";
-import { AdminOrder, getOrder, updateOrderStatus } from "@/lib/admin-orders-api";
+import { AdminOrder, getOrder, revertOrderToDue, setOrderPaid, updateOrderStatus } from "@/lib/admin-orders-api";
 import { ApiError } from "@/lib/api";
 import { AuthError, clearSession } from "@/lib/auth";
 import { placeText } from "@/lib/buyer/buyer-addresses-api";
-import type { SellerOrderStatus } from "@/lib/seller-order-api";
+import { canMarkPaid, type SellerOrderStatus } from "@/lib/seller-order-api";
 import { parseFieldErrors } from "@/lib/use-managed-list";
 import { actorLabel, formatDateTime } from "../../_shared/buyer-cell";
 import { ReadonlyField, formatMoney } from "../../_shared/readonly-field";
@@ -28,7 +28,7 @@ function Timeline({
   labels,
   testId,
 }: {
-  rows: { id: number; previous_status: string | null; current_status: string; reason?: string | null; creator_name: string | null; creator_type: string | null; created_at: string }[];
+  rows: { id: number; previous_status: string | null; current_status: string; reason?: string | null; notes?: string | null; creator_name: string | null; creator_type: string | null; created_at: string }[];
   labels: Record<string, string>;
   testId: string;
 }) {
@@ -51,6 +51,11 @@ function Timeline({
           {row.reason && (
             <div className={styles.changeBody}>
               <span>Reason: {row.reason}</span>
+            </div>
+          )}
+          {row.notes && (
+            <div className={styles.changeBody}>
+              <span>Note: {row.notes}</span>
             </div>
           )}
         </li>
@@ -84,6 +89,10 @@ export function OrderDetailClient({ id }: { id: number }) {
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const [paymentAction, setPaymentAction] = useState<"paid" | "due" | null>(null);
+  const [revertNotes, setRevertNotes] = useState("");
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
   function authFailed(err: unknown): boolean {
     if (!(err instanceof AuthError)) return false;
@@ -140,6 +149,23 @@ export function OrderDetailClient({ id }: { id: number }) {
       setSaveError(errorText(err));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function applyPaymentAction() {
+    if (!order || !paymentAction || paymentBusy) return;
+    setPaymentBusy(true);
+    setPaymentError(null);
+    try {
+      const next = paymentAction === "paid" ? await setOrderPaid(id) : await revertOrderToDue(id, revertNotes.trim());
+      setOrder(next);
+      setPaymentAction(null);
+      setRevertNotes("");
+    } catch (err) {
+      if (authFailed(err)) return;
+      setPaymentError(errorText(err));
+    } finally {
+      setPaymentBusy(false);
     }
   }
 
@@ -352,21 +378,60 @@ export function OrderDetailClient({ id }: { id: number }) {
         </section>
       )}
 
-      {order.payment && (
-        <section className={styles.detailCard} data-testid="order-payment">
-          <h2 className={styles.detailCardTitle}>Payment</h2>
-          <div className={styles.formGrid}>
-            <ReadonlyField label="Method" value={order.payment.method} />
-            <ReadonlyField label="Amount" value={formatMoney(order.payment.amount)} />
-            <div className={styles.field}>
-              <span className={styles.label}>Status</span>
-              <p className={styles.readonlyValue}>
-                <PaymentStatusBadge status={order.payment.status} />
-              </p>
+      {order.payments.length > 0 && (
+        <section className={styles.detailCard} data-testid="order-payments">
+          <div className={styles.pageHeading} style={{ marginBottom: 0 }}>
+            <h2 className={styles.detailCardTitle}>Payments</h2>
+            <div className={styles.rowActions}>
+              {canMarkPaid(order) && (
+                <button
+                  type="button"
+                  className={styles.actionButton}
+                  data-testid="mark-paid"
+                  onClick={() => {
+                    setPaymentError(null);
+                    setPaymentAction("paid");
+                  }}
+                >
+                  Mark as paid
+                </button>
+              )}
+              {order.payment_status === "paid" && (
+                <button
+                  type="button"
+                  className={styles.actionButtonDanger}
+                  data-testid="revert-to-due"
+                  onClick={() => {
+                    setPaymentError(null);
+                    setRevertNotes("");
+                    setPaymentAction("due");
+                  }}
+                >
+                  Revert to due
+                </button>
+              )}
             </div>
           </div>
-          <h3 className={styles.detailCardSubtitle}>Payment history</h3>
-          <Timeline rows={order.payment.status_histories} labels={PAYMENT_STATUS_LABEL} testId="payment-timeline" />
+          {order.payments.map((payment, index) => (
+            <div
+              key={payment.id}
+              data-testid="order-payment-row"
+              style={index > 0 ? { marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid var(--brand-border)" } : undefined}
+            >
+              <div className={styles.formGrid}>
+                <ReadonlyField label="Method" value={payment.method} />
+                <ReadonlyField label="Amount" value={formatMoney(payment.amount)} />
+                <div className={styles.field}>
+                  <span className={styles.label}>Status</span>
+                  <p className={styles.readonlyValue}>
+                    <PaymentStatusBadge status={payment.status} />
+                  </p>
+                </div>
+              </div>
+              <h3 className={styles.detailCardSubtitle}>Payment history</h3>
+              <Timeline rows={payment.status_histories} labels={PAYMENT_STATUS_LABEL} testId={`payment-timeline-${payment.id}`} />
+            </div>
+          ))}
         </section>
       )}
 
@@ -409,6 +474,59 @@ export function OrderDetailClient({ id }: { id: number }) {
             </button>
             <button type="button" className={styles.submitButton} onClick={() => void apply()} disabled={busy} data-testid="confirm-status">
               {busy ? "Working…" : "Change status"}
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {paymentAction && (
+        <Modal
+          title={paymentAction === "paid" ? "Mark as paid" : "Revert to due"}
+          onClose={() => !paymentBusy && setPaymentAction(null)}
+        >
+          {paymentAction === "paid" ? (
+            <p className={styles.fieldHint}>
+              Marks the order&apos;s current (or a fresh) payment as paid. Use this when money was collected outside
+              the normal flow.
+            </p>
+          ) : (
+            <>
+              <p className={styles.fieldHint}>
+                This order is currently marked paid. Reverting it back to due is a correction — use it when the
+                payment never actually cleared.
+              </p>
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="revert-notes">
+                  Note (required — why this is being reverted)
+                </label>
+                <textarea
+                  id="revert-notes"
+                  className={styles.textarea}
+                  rows={3}
+                  maxLength={500}
+                  value={revertNotes}
+                  onChange={(event) => setRevertNotes(event.target.value)}
+                />
+              </div>
+            </>
+          )}
+          {paymentError && (
+            <p className={styles.fieldError} data-testid="payment-action-error">
+              {paymentError}
+            </p>
+          )}
+          <div className={styles.formActions}>
+            <button type="button" className={styles.cancelButton} onClick={() => setPaymentAction(null)} disabled={paymentBusy}>
+              Not now
+            </button>
+            <button
+              type="button"
+              className={paymentAction === "due" ? styles.dangerButton : styles.submitButton}
+              onClick={() => void applyPaymentAction()}
+              disabled={paymentBusy || (paymentAction === "due" && !revertNotes.trim())}
+              data-testid="confirm-payment-action"
+            >
+              {paymentBusy ? "Working…" : paymentAction === "paid" ? "Mark as paid" : "Revert to due"}
             </button>
           </div>
         </Modal>
