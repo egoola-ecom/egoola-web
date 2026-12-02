@@ -38,6 +38,7 @@ export const ENDPOINTS = {
     },
     paymentGateways: "/public/orders/payment-gateways/",
     banners: "/public/cms/banners/",
+    reviews: "/public/engagement/reviews/",
   },
 
   buyer: {
@@ -47,13 +48,17 @@ export const ENDPOINTS = {
       changePassword: "/buyer/me/change-password/",
     },
     addresses: resource("/buyer/addresses/"),
-    orders: resource("/buyer/orders/"),
+    orders: {
+      ...resource("/buyer/orders/"),
+      pay: (id: Id) => `/buyer/orders/${id}/pay/`,
+    },
     jobs: {
       ...resource("/buyer/jobs/"),
       bids: (jobId: Id) => `/buyer/jobs/${jobId}/bids/`,
       acceptBid: (jobId: Id, bidId: Id) => `/buyer/jobs/${jobId}/bids/${bidId}/accept/`,
     },
     favourites: resource("/buyer/favourites/"),
+    reviews: "/buyer/reviews/",
     cart: {
       root: "/buyer/cart/",
       summary: "/buyer/cart/summary/",
@@ -82,7 +87,20 @@ export const ENDPOINTS = {
       bids: (jobId: Id) => `/seller/jobs/${jobId}/bids/`,
     },
     bids: resource("/seller/bids/"),
-    orders: resource("/seller/orders/"),
+    orders: {
+      ...resource("/seller/orders/"),
+      paymentStatus: (id: Id) => `/seller/orders/${id}/payment-status/`,
+    },
+    payments: resource("/seller/payments/"),
+    reviews: {
+      ...resource("/seller/reviews/"),
+      replies: (id: Id) => `/seller/reviews/${id}/replies/`,
+    },
+    commission: {
+      wallet: "/seller/wallet/",
+      rate: "/seller/commission-rate/",
+      events: resource("/seller/commission-events/"),
+    },
   },
 
   admin: {
@@ -120,10 +138,30 @@ export const ENDPOINTS = {
       reject: (id: Id) => `/bidding/bids/${id}/reject/`,
     },
     dashboard: { summary: "/dashboard/summary/" },
-    orders: resource("/orders/orders/"),
+    orders: {
+      ...resource("/orders/orders/"),
+      paymentStatus: (id: Id) => `/orders/orders/${id}/payment-status/`,
+    },
+    payments: resource("/orders/payments/"),
     carts: resource("/orders/carts/"),
     wishlists: resource("/engagement/favourites/"),
+    reviews: {
+      ...resource("/engagement/reviews/"),
+      replies: (id: Id) => `/engagement/reviews/${id}/replies/`,
+    },
     paymentGateways: resource("/orders/payment-gateways/"),
+    commission: {
+      settings: "/commission/settings/",
+      rates: resource("/commission/rates/"),
+      rateHistory: "/commission/rates/history/",
+      wallets: resource("/commission/wallets/"),
+      events: resource("/commission/events/"),
+      withdrawals: { ...resource("/commission/withdrawals/"), create: "/commission/withdrawals/create/" },
+      commissionPayments: {
+        ...resource("/commission/commission-payments/"),
+        create: "/commission/commission-payments/create/",
+      },
+    },
     geography: {
       countries: resource("/geography/countries/"),
       states: resource("/geography/states/"),
