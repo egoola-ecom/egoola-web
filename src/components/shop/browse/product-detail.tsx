@@ -9,6 +9,7 @@ import { SHOP, PRODUCT_TYPES } from "../shop-links";
 import { taka } from "../money";
 import { DetailMessage, useDetail } from "./use-detail";
 import { Gallery } from "./gallery";
+import { ListingReviews } from "./listing-reviews";
 import { SellerBlock, placeText } from "./seller-block";
 import { AddToCart } from "./add-to-cart";
 import { CartStatus } from "./cart-status";
@@ -277,6 +278,8 @@ export function ProductDetail({ id }: { id: number }) {
           </table>
         )}
       </div>
+
+      <ListingReviews listingId={product.id} />
     </div>
   );
 }

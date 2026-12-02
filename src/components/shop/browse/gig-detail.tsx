@@ -8,6 +8,7 @@ import { SHOP } from "../shop-links";
 import { PRICE_UNIT, taka } from "../money";
 import { DetailMessage, useDetail } from "./use-detail";
 import { Gallery } from "./gallery";
+import { ListingReviews } from "./listing-reviews";
 import { SellerBlock, placeText } from "./seller-block";
 import { AddToCart } from "./add-to-cart";
 import { CartStatus } from "./cart-status";
@@ -151,6 +152,8 @@ export function GigDetail({ id }: { id: number }) {
           </>
         )}
       </div>
+
+      <ListingReviews listingId={gig.id} />
     </div>
   );
 }
