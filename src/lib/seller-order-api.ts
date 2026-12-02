@@ -1,13 +1,14 @@
 import type { CursorResponse } from "./accounts-api";
 import { authFetch } from "./auth";
-import type {
-  OrderAddress,
-  OrderItem,
-  OrderPayment,
-  OrderSeller,
-  OrderStatus,
-  PaymentStatus,
-  StatusHistory,
+import {
+  RETRYABLE_PAYMENT_STATUSES,
+  type OrderAddress,
+  type OrderItem,
+  type OrderPayment,
+  type OrderSeller,
+  type OrderStatus,
+  type PaymentStatus,
+  type StatusHistory,
 } from "./buyer/buyer-orders-api";
 import { ENDPOINTS } from "./endpoints";
 
@@ -55,7 +56,13 @@ export interface SellerOrder extends SellerOrderRow {
   seller?: OrderSeller | null;
   items: OrderItem[];
   address: OrderAddress | null;
+  /** The current/most recent attempt; `payments` is every attempt ever
+   * made on this order, newest first — a buyer can pay more than once
+   * (Cash on Delivery, a failed bKash try, then paying again or switching
+   * gateway), and a seller/admin can mark one paid or (admin only) revert
+   * it back to due — see setSellerOrderPaid below. */
   payment: OrderPayment | null;
+  payments: OrderPayment[];
   status_histories: StatusHistory<SellerOrderStatus>[];
   expected_delivery_at: string | null;
   completed_at: string | null;
@@ -72,6 +79,25 @@ export function listSellerOrders(target: URLSearchParams | string) {
 }
 
 export const getSellerOrder = (id: number) => authFetch<SellerOrder>("seller", ORDERS.detail(id));
+
+/** "Mark as paid" — e.g. cash collected outside the platform. Reuses the
+ * order's existing `due` payment if there is one, or creates a fresh one
+ * first if every attempt so far failed/was cancelled. A seller can only
+ * move a payment to paid, never back to due (admin-only correction). */
+export const setSellerOrderPaid = (id: number) =>
+  authFetch<SellerOrder>("seller", ORDERS.paymentStatus(id), {
+    method: "POST",
+    body: JSON.stringify({ status: "paid" }),
+  });
+
+/** Shown as "Mark as paid" on an order that isn't cancelled/rejected and
+ * whose payment is due/initiated/failed/cancelled — same rule as the
+ * buyer's own "Pay now" (canPayNow), reused here since a seller/admin
+ * marking paid is just the manual side of the same thing. */
+export function canMarkPaid(order: Pick<SellerOrderRow, "status" | "payment_status">): boolean {
+  if (order.status === "cancelled" || order.status === "rejected") return false;
+  return RETRYABLE_PAYMENT_STATUSES.includes(order.payment_status);
+}
 
 /** `reason` is required by the server for `rejected`, and ignored otherwise. */
 export function moveSellerOrder(id: number, status: SellerOrderStatus, reason?: string) {
@@ -112,3 +138,58 @@ export function nextMoves(status: SellerOrderStatus): OrderMove[] {
       return [];
   }
 }
+
+// ---------------------------------------------------------------------------
+// Payments (`/seller/payments/...`) — every payment on one of my orders,
+// every attempt kept (see setSellerOrderPaid above). List+detail only: a
+// payment's status only ever changes through an order action.
+// ---------------------------------------------------------------------------
+
+export interface SellerPaymentRow {
+  id: number;
+  order: number;
+  status: PaymentStatus;
+  purpose: string;
+  direction: "credit" | "debit";
+  amount: string;
+  store_amount: string | null;
+  method: string;
+  payment_gateway: number | null;
+  gateway_slug: string | null;
+  gateway_txn_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SellerPaymentOrderSummary {
+  id: number;
+  order_type: string;
+  buyer: SellerOrderBuyer | null;
+  status: SellerOrderStatus;
+  payment_status: PaymentStatus;
+  items: OrderItem[];
+  address: OrderAddress | null;
+  subtotal: string;
+  delivery_cost: string;
+  discount: string;
+  total: string;
+  payable: string;
+  created_at: string;
+}
+
+export interface SellerPaymentDetail extends Omit<SellerPaymentRow, "order"> {
+  order: SellerPaymentOrderSummary;
+  notes: string | null;
+  meta_data: Record<string, unknown> | null;
+  status_histories: StatusHistory<PaymentStatus>[];
+}
+
+const PAYMENTS = ENDPOINTS.seller.payments;
+
+/** Pass the filters for the first page, or the server's `next` link to go on. */
+export function listSellerPayments(target: URLSearchParams | string) {
+  const path = typeof target === "string" ? target : `${PAYMENTS.list}?${target}`;
+  return authFetch<CursorResponse<SellerPaymentRow>>("seller", path);
+}
+
+export const getSellerPayment = (id: number) => authFetch<SellerPaymentDetail>("seller", PAYMENTS.detail(id));

@@ -73,7 +73,14 @@ export interface StatusHistory<S extends string> {
   id: number;
   previous_status: S | null;
   current_status: S;
+  /** Order history only. */
   reason?: string | null;
+  /** Payment history only — the gateway's raw response for this move, or
+   * null for one with no gateway call behind it (COD, a manual override). */
+  meta_data?: Record<string, unknown> | null;
+  /** Payment history only — a free-text note (e.g. an admin's reason for
+   * reverting a paid order back to due). */
+  notes?: string | null;
   creator_type: string | null;
   creator_name: string | null;
   created_at: string;
@@ -91,7 +98,13 @@ export interface OrderPayment {
 export interface Order extends OrderRow {
   items: OrderItem[];
   address: OrderAddress | null;
+  /** The current/most recent attempt (same row as the matching entry in
+   * `payments`). A buyer can pay more than once on one order — Cash on
+   * Delivery, a failed bKash try, then paying again or switching gateway
+   * (see the "Pay now" flow) — `payments` is every attempt ever made,
+   * newest first, each with its own full status history. */
   payment: OrderPayment | null;
+  payments: OrderPayment[];
   status_histories: StatusHistory<OrderStatus>[];
   cancelled_reason: string | null;
   rejected_reason: string | null;
@@ -103,15 +116,42 @@ export interface CheckoutInput {
   payment_gateway: number;
 }
 
+/** `redirect_url` is only present when the chosen gateway needs the buyer
+ * sent off-site to pay (bKash) — null/absent for Cash on Delivery. */
+export interface CheckoutResult extends Order {
+  redirect_url: string | null;
+}
+
 const ORDERS = ENDPOINTS.buyer.orders;
 
 export const checkout = (input: CheckoutInput) =>
-  authFetch<Order>("buyer", ORDERS.list, { method: "POST", body: JSON.stringify(input) });
+  authFetch<CheckoutResult>("buyer", ORDERS.list, { method: "POST", body: JSON.stringify(input) });
 
 export const listOrders = (params: { status?: string; order_type?: OrderType; page?: number; page_size?: number } = {}) =>
   authFetch<PageResult<OrderRow>>("buyer", `${ORDERS.list}${toQuery(params)}`);
 
 export const getOrder = (id: number) => authFetch<Order>("buyer", ORDERS.detail(id));
+
+/** "Pay now" — a brand-new Payment row for this attempt (see
+ * apps.orders.services.pay_order on the backend), whether it's the same
+ * gateway again after a failure, or switching to a different one (e.g. Cash
+ * on Delivery). `redirect_url` is set only when the chosen gateway needs the
+ * buyer sent off-site; null for Cash on Delivery. */
+export const payOrder = (id: number, paymentGatewayId: number) =>
+  authFetch<{ redirect_url: string | null }>("buyer", ORDERS.pay(id), {
+    method: "POST",
+    body: JSON.stringify({ payment_gateway: paymentGatewayId }),
+  });
+
+/** A payment stuck in one of these, on a gateway that isn't Cash on
+ * Delivery, means that attempt never finished or didn't go through — offer
+ * "Pay now" rather than making the buyer rebuild their cart. */
+export const RETRYABLE_PAYMENT_STATUSES: PaymentStatus[] = ["due", "initiated", "failed", "cancelled"];
+
+export function canPayNow(order: Pick<OrderRow, "status" | "payment_status">): boolean {
+  if (order.status === "cancelled" || order.status === "rejected") return false;
+  return RETRYABLE_PAYMENT_STATUSES.includes(order.payment_status);
+}
 
 export const cancelOrder = (id: number, reason?: string) =>
   authFetch<Order>("buyer", ORDERS.detail(id), {
@@ -125,7 +165,10 @@ export const canCancel = (status: OrderStatus) => status === "pending" || status
 export interface PublicGateway {
   id: number;
   name: string;
+  name_bn: string | null;
   slug: string;
+  description: string | null;
+  description_bn: string | null;
   icon_url: string | null;
 }
 
@@ -156,6 +199,9 @@ function friendly(field: string, message: string): string {
 export function orderProblem(err: unknown): OrderProblem {
   if (err instanceof ApiError) {
     if (err.status === 404) return { fields: {}, general: "We couldn't find that order." };
+    if (err.status === 503 && err.body && typeof err.body === "object" && "detail" in err.body) {
+      return { fields: {}, general: text((err.body as Record<string, unknown>).detail) };
+    }
     if (err.status === 400 && err.body && typeof err.body === "object") {
       const fields: Record<string, string> = {};
       let general: string | null = null;

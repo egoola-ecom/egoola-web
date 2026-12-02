@@ -15,7 +15,10 @@ import { ENDPOINTS } from "./endpoints";
 export interface PaymentGateway {
   id: number;
   name: string;
+  name_bn: string | null;
   slug: string;
+  description: string | null;
+  description_bn: string | null;
   icon_path: string | null;
   icon_url: string | null;
   is_active: boolean;
@@ -24,6 +27,9 @@ export interface PaymentGateway {
 
 export interface PaymentGatewayInput {
   name: string;
+  name_bn?: string | null;
+  description?: string | null;
+  description_bn?: string | null;
   is_active: boolean;
   /** A new icon. Leave out to keep the current one. */
   icon?: File | null;
@@ -34,10 +40,19 @@ const GATEWAYS = ENDPOINTS.admin.paymentGateways;
 /** JSON when there is no icon, multipart when there is one. */
 function bodyFor(input: Partial<PaymentGatewayInput>): string | FormData {
   if (!input.icon) {
-    return JSON.stringify({ name: input.name, is_active: input.is_active });
+    return JSON.stringify({
+      name: input.name,
+      name_bn: input.name_bn,
+      description: input.description,
+      description_bn: input.description_bn,
+      is_active: input.is_active,
+    });
   }
   const form = new FormData();
   if (input.name !== undefined) form.append("name", input.name);
+  if (input.name_bn !== undefined && input.name_bn !== null) form.append("name_bn", input.name_bn);
+  if (input.description !== undefined && input.description !== null) form.append("description", input.description);
+  if (input.description_bn !== undefined && input.description_bn !== null) form.append("description_bn", input.description_bn);
   if (input.is_active !== undefined) form.append("is_active", String(input.is_active));
   form.append("icon", input.icon);
   return form;
