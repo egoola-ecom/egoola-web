@@ -8,12 +8,19 @@ import { resolveMediaUrl } from "@/lib/env";
 import { notifySellerRequestsChanged } from "@/lib/seller-request-count";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
 import { formatMoney } from "../../_shared/readonly-field";
-import { STATUS_LABELS, VERIFICATION_LABELS, initials, statusBadgeClass, verificationBadgeClass } from "../seller-badges";
+import {
+  STATUS_LABELS,
+  VERIFICATION_LABELS,
+  detailStatusColor,
+  detailVerificationColor,
+  initials,
+} from "../seller-badges";
 import { ProfileChangeHistory } from "../profile-change-history";
 import { SellerDocuments } from "../seller-documents";
 import { SellerProfileView } from "../seller-profile-view";
 import { VerificationPanel } from "../verification-panel";
-import styles from "../../management.module.css";
+import styles from "../seller-detail.module.css";
+import base from "../../management.module.css";
 
 /** What the admin is told after each decision. */
 function describeDecision(input: SellerReviewInput, name: string): string {
@@ -101,21 +108,21 @@ export function SellerDetailClient({ id, from }: { id: number; from?: string }) 
   }
 
   if (loading) {
-    return <p className={styles.stateRow}>Loading…</p>;
+    return <p className={base.stateRow}>Loading…</p>;
   }
 
   if (loadError || !seller) {
-    return <p className={styles.errorBanner}>{loadError ?? "Seller not found."}</p>;
+    return <p className={base.errorBanner}>{loadError ?? "Seller not found."}</p>;
   }
 
   return (
-    <div>
-      <button type="button" className={styles.backLink} onClick={() => router.push(backHref)}>
-        {backToRequests ? "← Back to Seller Requests" : "← Back to Sellers"}
+    <div className={styles.page}>
+      <button type="button" className={styles.back} onClick={() => router.push(backHref)}>
+        ← {backToRequests ? "Back to Seller Requests" : "Back to Sellers"}
       </button>
 
-      <div className={styles.detailHeader}>
-        <span className={styles.avatarLg}>
+      <header className={styles.header}>
+        <span className={styles.avatar}>
           {seller.profile_pic_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={resolveMediaUrl(seller.profile_pic_url) ?? undefined} alt="" />
@@ -123,43 +130,57 @@ export function SellerDetailClient({ id, from }: { id: number; from?: string }) 
             initials(seller.name)
           )}
         </span>
-        <div className={styles.detailHeaderInfo}>
-          <h1 className={styles.title}>{seller.name}</h1>
-          <p className={styles.subtitle}>
-            {seller.email} · {seller.phone}
-          </p>
-          <div className={styles.detailBadgeRow}>
-            <span className={`${styles.badge} ${verificationBadgeClass(seller.verification_status)}`}>
+        <div className={styles.headerMain}>
+          <h1 className={styles.name}>{seller.name}</h1>
+          <div className={styles.contact}>
+            <span>{seller.email}</span>
+            <span>{seller.phone}</span>
+          </div>
+          <div className={styles.badges}>
+            <span className={`${styles.badge} ${detailVerificationColor(seller.verification_status)}`}>
               {VERIFICATION_LABELS[seller.verification_status]}
             </span>
-            <span className={`${styles.badge} ${statusBadgeClass(seller.status)}`}>
+            <span className={`${styles.badge} ${detailStatusColor(seller.status)}`}>
               {STATUS_LABELS[seller.status]}
             </span>
             {seller.is_seller_request && (
-              <span className={`${styles.badge} ${styles.badgeAmber}`}>Seller request</span>
+              <span className={`${styles.badge} ${styles.bAmber}`}>Seller request</span>
             )}
-            <span className={styles.secondaryText}>
-              Wallet {formatMoney(seller.wallet_balance)} · Bonus{" "}
-              {formatMoney(seller.bonus_balance)}
-            </span>
           </div>
         </div>
-        <button
-          type="button"
-          className={styles.addButton}
-          onClick={() => router.push(`/admin/sellers/${id}/edit`)}
-        >
-          Update
-        </button>
+        <div className={styles.headerActions}>
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnPrimary}`}
+            onClick={() => router.push(`/admin/sellers/${id}/edit`)}
+          >
+            Edit seller
+          </button>
+        </div>
+      </header>
+
+      <div className={styles.stats}>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Wallet balance</p>
+          <p className={styles.statValue}>{formatMoney(seller.wallet_balance)}</p>
+        </div>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Bonus balance</p>
+          <p className={styles.statValue}>{formatMoney(seller.bonus_balance)}</p>
+        </div>
+        <div className={styles.stat}>
+          <p className={styles.statLabel}>Signed up</p>
+          <p className={styles.statValue}>{new Date(seller.created_at).toLocaleDateString()}</p>
+        </div>
       </div>
 
       {notice && (
-        <p className={styles.noticeBanner} role="status">
+        <p className={styles.notice} role="status">
           {notice}
           {backToRequests && (
             <>
               {" "}
-              <button type="button" className={styles.mediaLink} onClick={() => router.push(backHref)}>
+              <button type="button" className={styles.linkBtn} onClick={() => router.push(backHref)}>
                 Back to the queue
               </button>
             </>
