@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { Field, inputClass } from "@/components/seller-form/field";
-import styles from "@/components/seller-form/seller-form.module.css";
 import { changeSellerPassword } from "@/lib/seller-me-api";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
-import shell from "../../seller-shell.module.css";
+import { FormSection, formPageStyles as fp } from "@/app/(admin)/admin/(protected)/_shared/form-page";
+import d from "@/app/(admin)/admin/(protected)/sellers/seller-detail.module.css";
 import { useSeller } from "../seller-context";
 
 /** `POST /seller/me/change-password/`. The current token keeps working, so the
@@ -53,68 +53,69 @@ export function PasswordClient() {
   }
 
   return (
-    <div>
-      <h1 className={shell.pageTitle}>Change password</h1>
-      <p className={shell.pageText}>You stay signed in after changing it.</p>
-      <form className={styles.card} onSubmit={handleSubmit}>
+    <div className={fp.page} style={{ maxWidth: "40rem" }}>
+      <div className={fp.head}>
+        <h1 className={fp.title}>Change password</h1>
+        <p className={fp.subtitle}>You stay signed in after changing it.</p>
+      </div>
+      <form onSubmit={handleSubmit}>
         {formError && (
-          <div className={styles.errorSummary} role="alert">
+          <div className={fp.error} role="alert">
             {formError}
           </div>
         )}
         {notice && (
-          <p className={styles.successNote} role="status">
+          <p className={d.notice} role="status">
             {notice}
           </p>
         )}
-        <Field id="pw-current" label="Current password" required error={err("current_password")}>
-          <input
-            id="pw-current"
-            type="password"
-            className={inputClass(Boolean(err("current_password")))}
-            autoComplete="current-password"
-            value={current}
-            onChange={(event) => setCurrent(event.target.value)}
-            required
-          />
-        </Field>
-        <Field
-          id="pw-new"
-          label="New password"
-          required
-          error={err("new_password")}
-          note="At least 8 characters, not a common password, not only digits, and different from the current one."
-        >
-          <input
+        <FormSection step={1} title="Password" description="Enter your current password, then choose a new one.">
+          <Field id="pw-current" label="Current password" required error={err("current_password")}>
+            <input
+              id="pw-current"
+              type="password"
+              className={inputClass(Boolean(err("current_password")))}
+              autoComplete="current-password"
+              value={current}
+              onChange={(event) => setCurrent(event.target.value)}
+              required
+            />
+          </Field>
+          <Field
             id="pw-new"
-            type="password"
-            className={inputClass(Boolean(err("new_password")))}
-            autoComplete="new-password"
-            minLength={8}
-            value={next}
-            onChange={(event) => setNext(event.target.value)}
+            label="New password"
             required
-          />
-        </Field>
-        <Field id="pw-confirm" label="Repeat the new password" required error={err("confirm")}>
-          <input
-            id="pw-confirm"
-            type="password"
-            className={inputClass(Boolean(err("confirm")))}
-            autoComplete="new-password"
-            value={confirm}
-            onChange={(event) => setConfirm(event.target.value)}
-            required
-          />
-        </Field>
-        <button
-          type="submit"
-          className={styles.primaryLink}
-          style={{ border: "none", cursor: "pointer" }}
-          disabled={saving}
-        >
-          {saving ? "Saving…" : "Change password"}
-        </button>
+            error={err("new_password")}
+            note="At least 8 characters, not a common password, not only digits, and different from the current one."
+          >
+            <input
+              id="pw-new"
+              type="password"
+              className={inputClass(Boolean(err("new_password")))}
+              autoComplete="new-password"
+              minLength={8}
+              value={next}
+              onChange={(event) => setNext(event.target.value)}
+              required
+            />
+          </Field>
+          <Field id="pw-confirm" label="Repeat the new password" required error={err("confirm")}>
+            <input
+              id="pw-confirm"
+              type="password"
+              className={inputClass(Boolean(err("confirm")))}
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(event) => setConfirm(event.target.value)}
+              required
+            />
+          </Field>
+        </FormSection>
+        <div className={fp.actions}>
+          <button type="submit" className={`${d.btn} ${d.btnPrimary}`} disabled={saving}>
+            {saving ? "Saving…" : "Change password"}
+          </button>
+        </div>
       </form>
     </div>
   );
