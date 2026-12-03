@@ -17,6 +17,7 @@ import {
   validateTiers,
 } from "../_shared/tier-model";
 import { CategoryParentPicker } from "../catalog/category-parent-picker";
+import { FormSection, formPageStyles as fp } from "../_shared/form-page";
 import styles from "../management.module.css";
 
 /** Keys the form shows an error beside; anything else the server complains
@@ -210,10 +211,8 @@ export function JobForm({
         </p>
       ))}
 
+      <FormSection step={1} title="Basics" description="Who the job is for and what it needs.">
       <div className={styles.formGrid}>
-        <p className={styles.sectionDivider} style={{ borderTop: "none", paddingTop: 0 }}>
-          Basics
-        </p>
 
         {mode === "create" && (
           <div className={styles.formGridFull}>
@@ -291,7 +290,11 @@ export function JobForm({
           {err("category")}
         </div>
 
-        <p className={styles.sectionDivider}>Budget</p>
+      </div>
+      </FormSection>
+
+      <FormSection step={2} title="Budget" description="What the buyer will pay.">
+      <div className={styles.formGrid}>
         <div className={styles.formGridFull}>
           <p className={styles.fieldHint}>
             What the buyer is willing to pay. Sellers quote their own price against it. One row per
@@ -309,7 +312,11 @@ export function JobForm({
           />
         </div>
 
-        <p className={styles.sectionDivider}>Job details</p>
+      </div>
+      </FormSection>
+
+      <FormSection step={3} title="Job details" description="Timing, description and what is included.">
+      <div className={styles.formGrid}>
         <div className={styles.field}>
           <label className={styles.label} htmlFor="job-delivery-days">
             Delivery days
@@ -385,7 +392,11 @@ export function JobForm({
           {err("package_includes_bn")}
         </div>
 
-        <p className={styles.sectionDivider}>Location</p>
+      </div>
+      </FormSection>
+
+      <FormSection step={4} title="Location" description="Where it is.">
+      <div className={styles.formGrid}>
         <div className={styles.formGridFull}>
           <GeographyFields geo={geo} />
           {err("country")}
@@ -394,8 +405,9 @@ export function JobForm({
           {err("thana")}
         </div>
       </div>
+      </FormSection>
 
-      <div className={styles.formActions}>
+      <div className={fp.actions}>
         <button type="button" className={styles.cancelButton} onClick={onCancel} disabled={submitting}>
           Cancel
         </button>

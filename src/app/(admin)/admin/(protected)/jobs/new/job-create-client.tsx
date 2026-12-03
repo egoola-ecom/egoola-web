@@ -6,7 +6,7 @@ import { createJob } from "@/lib/admin-jobs-api";
 import { AuthError, clearSession } from "@/lib/auth";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
 import { JobForm } from "../job-form";
-import styles from "../../management.module.css";
+import { FormPage } from "../../_shared/form-page";
 
 const JOBS_LIST = "/admin/jobs";
 
@@ -41,20 +41,14 @@ export function JobCreateClient({ buyerId }: { buyerId: number | null }) {
   }
 
   return (
-    <div>
-      <button type="button" className={styles.backLink} onClick={() => router.push(JOBS_LIST)}>
-        ← Back to Jobs
-      </button>
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>Add Job</h1>
-          <p className={styles.subtitle}>
-            Post a request for work on a buyer&apos;s behalf. It is open for bidding as soon as it
-            is saved; there is no review step.
-          </p>
-        </div>
-      </div>
-      <div className={styles.detailCard}>
+    <FormPage
+      title="Add Job"
+      subtitle={<>Post a request for work on a buyer&apos;s behalf. It is open for bidding as soon as it
+            is saved; there is no review step.</>}
+      backLabel="Back to Jobs"
+      onBack={() => router.push(JOBS_LIST)}
+    >
+      <>
         <JobForm
           mode="create"
           initialBuyer={buyerId}
@@ -64,7 +58,7 @@ export function JobCreateClient({ buyerId }: { buyerId: number | null }) {
           onCancel={() => router.push(JOBS_LIST)}
           onSubmit={(input) => handleSubmit(input as Parameters<typeof createJob>[0])}
         />
-      </div>
-    </div>
+      </>
+    </FormPage>
   );
 }

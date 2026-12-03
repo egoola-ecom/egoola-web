@@ -8,6 +8,7 @@ import { describeLoadError } from "@/lib/load-error";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
 import { JobForm } from "../../job-form";
 import { jobIsEditable, jobStatusLabel } from "../../job-utils";
+import { FormPage } from "../../../_shared/form-page";
 import styles from "../../../management.module.css";
 
 /** Job Update page. Only what changed is sent, budget rows with their `id`.
@@ -91,19 +92,13 @@ export function JobEditClient({ id }: { id: number }) {
   }
 
   return (
-    <div>
-      <button type="button" className={styles.backLink} onClick={() => router.push(back)}>
-        ← Back to Job
-      </button>
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>Update Job</h1>
-          <p className={styles.subtitle}>
-            {job.title} · posted by {job.buyer.name}. The buyer cannot be changed.
-          </p>
-        </div>
-      </div>
-      <div className={styles.detailCard}>
+    <FormPage
+      title="Update Job"
+      subtitle={<>{job.title} · posted by {job.buyer.name}. The buyer cannot be changed.</>}
+      backLabel="Back to Job"
+      onBack={() => router.push(back)}
+    >
+      <>
         {jobIsEditable(job.status) ? (
           <JobForm
             mode="edit"
@@ -120,7 +115,7 @@ export function JobEditClient({ id }: { id: number }) {
             status actions on the job&apos;s page.
           </p>
         )}
-      </div>
-    </div>
+      </>
+    </FormPage>
   );
 }
