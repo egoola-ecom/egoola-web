@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   CatalogType,
   CommissionEvent,
@@ -18,11 +19,13 @@ import {
 import { apiErrorDetail } from "@/lib/api";
 import { useCursorList } from "@/lib/use-cursor-list";
 import styles from "../../../management.module.css";
+import detail from "../../../sellers/seller-detail.module.css";
+import c from "../../settings/commission-settings.module.css";
 
-const CATALOG_TYPES: { key: CatalogType; label: string }[] = [
-  { key: "product", label: "Product" },
-  { key: "service", label: "Gig" },
-  { key: "job", label: "Job" },
+const CATALOG_TYPES: { key: CatalogType; label: string; icon: string }[] = [
+  { key: "product", label: "Product", icon: "📦" },
+  { key: "service", label: "Gig", icon: "🛠️" },
+  { key: "job", label: "Job", icon: "💼" },
 ];
 
 function money(v: string) {
@@ -65,63 +68,120 @@ function RateForm({ sellerId, rates, onSaved }: { sellerId: number; rates: Selle
   }
 
   return (
-    <div className={styles.tableWrap} style={{ padding: "1.25rem", marginBottom: "1rem" }}>
-      <h3 className={styles.primaryText} style={{ marginBottom: "0.75rem" }}>
-        This seller&apos;s own rate (overrides the platform default)
-      </h3>
-      {CATALOG_TYPES.map(({ key, label }) => {
-        const own = rates.find((r) => r.catalog_type === key);
-        return (
-          <div key={key} style={{ marginBottom: "0.75rem", paddingBottom: "0.75rem", borderBottom: "1px solid #eee" }}>
-            {editing === key ? (
-              <div className={styles.formGrid}>
-                <div className={styles.field}>
-                  <label className={styles.label}>{label} type</label>
-                  <select className={styles.input} value={rateType} onChange={(e) => setRateType(e.target.value as RateType)}>
-                    <option value="percentage">Percentage</option>
-                    <option value="fixed">Fixed</option>
-                  </select>
+    <section className={detail.card}>
+      <div className={detail.cardHead}>
+        <h2 className={detail.cardTitle}>Commission rates</h2>
+        <p className={detail.cardDesc}>
+          This seller&apos;s own rate overrides the platform default for that type.
+        </p>
+      </div>
+      <div style={{ display: "grid", gap: "0.75rem" }}>
+        {CATALOG_TYPES.map(({ key, label, icon }) => {
+          const own = rates.find((r) => r.catalog_type === key);
+          return (
+            <div key={key} className={detail.subCard} style={{ marginTop: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", flexWrap: "wrap" }}>
+                <span className={c.icon} aria-hidden="true">
+                  {icon}
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 700, color: "#0f1f18" }}>{label}</div>
+                  <div style={{ fontSize: "0.85rem", color: "#5d6f65" }}>
+                    {own ? (
+                      <>
+                        <strong style={{ color: "#0f1f18" }}>
+                          {own.rate_value}
+                          {own.rate_type === "percentage" ? "%" : " ৳ fixed"}
+                        </strong>
+                        {own.cap_amount ? ` · cap ${money(own.cap_amount)}` : ""}
+                      </>
+                    ) : (
+                      "Using the platform default"
+                    )}
+                  </div>
                 </div>
-                <div className={styles.field}>
-                  <label className={styles.label}>Rate</label>
-                  <input className={styles.input} type="number" step="0.01" min="0" value={rateValue} onChange={(e) => setRateValue(e.target.value)} />
-                </div>
-                <div className={styles.field}>
-                  <label className={styles.label}>Cap (optional)</label>
-                  <input className={styles.input} type="number" step="0.01" min="0" placeholder="No cap" value={capAmount} onChange={(e) => setCapAmount(e.target.value)} />
-                </div>
-                <div className={styles.formActions}>
-                  <button type="button" className={styles.cancelButton} onClick={() => setEditing(null)} disabled={busy}>
-                    Cancel
+                <span className={`${detail.badge} ${own ? detail.bGreen : detail.bGray}`} style={{ marginLeft: "auto" }}>
+                  {own ? "Own rate" : "Platform default"}
+                </span>
+                {editing !== key && (
+                  <button type="button" className={detail.btn} onClick={() => startEdit(key)}>
+                    {own ? "Change" : "Override"}
                   </button>
-                  <button type="button" className={styles.submitButton} onClick={() => void save()} disabled={busy}>
-                    {busy ? "Saving…" : "Save"}
-                  </button>
-                </div>
-                {error && <p className={styles.fieldError}>{error}</p>}
+                )}
               </div>
-            ) : (
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div>
-                  <span className={styles.primaryText}>{label}: </span>
-                  {own ? (
-                    <span>
-                      {own.rate_value}
-                      {own.rate_type === "percentage" ? "%" : ""} {own.cap_amount ? `(cap ${money(own.cap_amount)})` : ""}
-                    </span>
-                  ) : (
-                    <span className={styles.secondaryText}>Using the platform default</span>
+
+              {editing === key && (
+                <div style={{ marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid #e4eae6" }}>
+                  <div className={c.seg} role="group" aria-label={`${label} commission type`}>
+                    {(["percentage", "fixed"] as RateType[]).map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={c.segBtn}
+                        aria-pressed={rateType === value}
+                        onClick={() => setRateType(value)}
+                      >
+                        {value === "percentage" ? "Percentage" : "Fixed amount"}
+                      </button>
+                    ))}
+                  </div>
+                  <div className={c.row}>
+                    <div>
+                      <label className={c.label} htmlFor={`rate-${key}`}>
+                        Rate
+                      </label>
+                      <div className={c.inputWrap}>
+                        <input
+                          id={`rate-${key}`}
+                          className={c.input}
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={rateValue}
+                          onChange={(e) => setRateValue(e.target.value)}
+                        />
+                        <span className={c.suffix}>{rateType === "percentage" ? "%" : "৳"}</span>
+                      </div>
+                    </div>
+                    <div>
+                      <label className={c.label} htmlFor={`cap-${key}`}>
+                        Cap <span style={{ textTransform: "none", fontWeight: 500, color: "#78897f" }}>(optional)</span>
+                      </label>
+                      <div className={c.inputWrap}>
+                        <input
+                          id={`cap-${key}`}
+                          className={c.input}
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="No cap"
+                          value={capAmount}
+                          onChange={(e) => setCapAmount(e.target.value)}
+                        />
+                        <span className={c.suffix}>৳</span>
+                      </div>
+                    </div>
+                  </div>
+                  {error && (
+                    <p className={detail.error} role="alert" style={{ marginTop: "0.9rem", marginBottom: 0 }}>
+                      {error}
+                    </p>
                   )}
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "1rem" }}>
+                    <button type="button" className={detail.btn} onClick={() => setEditing(null)} disabled={busy}>
+                      Cancel
+                    </button>
+                    <button type="button" className={`${detail.btn} ${detail.btnPrimary}`} onClick={() => void save()} disabled={busy}>
+                      {busy ? "Saving…" : "Save rate"}
+                    </button>
+                  </div>
                 </div>
-                <button type="button" className={styles.actionButton} onClick={() => startEdit(key)}>
-                  {own ? "Change" : "Override"}
-                </button>
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -176,54 +236,83 @@ function EventPicker({
   }
 
   return (
-    <div className={styles.tableWrap} style={{ padding: "1.25rem", marginBottom: "1rem" }}>
-      <h3 className={styles.primaryText} style={{ marginBottom: "0.5rem" }}>{title}</h3>
-      {error && <p className={styles.errorBanner}>{error}</p>}
+    <section className={detail.card}>
+      <div className={detail.cardHead}>
+        <h2 className={detail.cardTitle}>{title}</h2>
+        <p className={detail.cardDesc}>
+          {settlementKind === "settled"
+            ? "Pick the orders whose commission the seller has paid, then record the payment."
+            : "Pick the orders you are paying the seller for, then create the withdrawal."}
+        </p>
+      </div>
+      {error && <p className={detail.error}>{error}</p>}
       {loading ? (
-        <p className={styles.stateRow}>Loading…</p>
+        <p className={detail.empty}>Loading…</p>
       ) : items.length === 0 ? (
-        <p className={styles.stateRow}>Nothing selectable right now.</p>
+        <p className={detail.empty}>Nothing selectable right now.</p>
       ) : (
         <>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th></th>
-                <th>Order</th>
-                <th>Catalog</th>
-                <th className="text-right">{settlementKind === "settled" ? "Commission" : "Net to seller"}</th>
-                <th>Eligible since</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((e) => (
-                <tr key={e.id}>
-                  <td>
-                    <input type="checkbox" checked={selected.has(e.id)} onChange={() => toggle(e.id)} />
-                  </td>
-                  <td>{e.order_number ? `#${e.order_number}` : "—"}</td>
-                  <td>{e.catalog_type}</td>
-                  <td className="text-right">{money(settlementKind === "settled" ? e.commission_amount : e.seller_net_amount ?? "0")}</td>
-                  <td>{new Date(e.eligible_at).toLocaleDateString()}</td>
+          <div className={detail.tableWrap}>
+            <table className={detail.table}>
+              <thead>
+                <tr>
+                  <th style={{ width: "2.5rem" }}></th>
+                  <th>Order</th>
+                  <th>Catalog</th>
+                  <th style={{ textAlign: "right" }}>{settlementKind === "settled" ? "Commission" : "Net to seller"}</th>
+                  <th>Eligible since</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <div className={styles.formGrid} style={{ marginTop: "0.75rem" }}>
-            <div className={`${styles.field} ${styles.formGridFull}`}>
-              <label className={styles.label}>Notes</label>
-              <textarea className={styles.textarea} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
-            </div>
+              </thead>
+              <tbody>
+                {items.map((e) => (
+                  <tr key={e.id} style={selected.has(e.id) ? { background: "#f1faf5" } : undefined}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={selected.has(e.id)}
+                        onChange={() => toggle(e.id)}
+                        style={{ accentColor: "#1ebf74" }}
+                        aria-label={`Select order ${e.order_number ?? e.id}`}
+                      />
+                    </td>
+                    <td style={{ fontWeight: 600 }}>{e.order_number ? `#${e.order_number}` : "—"}</td>
+                    <td style={{ textTransform: "capitalize" }}>{e.catalog_type}</td>
+                    <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>
+                      {money(settlementKind === "settled" ? e.commission_amount : e.seller_net_amount ?? "0")}
+                    </td>
+                    <td>{new Date(e.eligible_at).toLocaleDateString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          {actionError && <p className={styles.fieldError}>{actionError}</p>}
-          <div className={styles.formActions}>
-            <span className={styles.secondaryText} style={{ marginRight: "auto" }}>
-              {selected.size} selected — total {money(String(amount))}
+
+          <div style={{ marginTop: "1.1rem" }}>
+            <label className={detail.fieldLabel} htmlFor={`notes-${settlementKind}`}>
+              Notes <span style={{ textTransform: "none", fontWeight: 500, color: "#78897f" }}>(optional)</span>
+            </label>
+            <textarea
+              id={`notes-${settlementKind}`}
+              className={detail.textarea}
+              style={{ marginTop: 0 }}
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </div>
+          {actionError && (
+            <p className={detail.error} role="alert" style={{ marginTop: "0.9rem", marginBottom: 0 }}>
+              {actionError}
+            </p>
+          )}
+          <div style={{ display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap", marginTop: "1.1rem" }}>
+            <span style={{ marginRight: "auto", color: "#5d6f65" }}>
+              <strong style={{ color: "#0f1f18" }}>{selected.size}</strong> selected · total{" "}
+              <strong style={{ color: "#0d7a4b" }}>{money(String(amount))}</strong>
             </span>
             <button
               type="button"
-              className={styles.submitButton}
+              className={`${detail.btn} ${detail.btnPrimary}`}
               disabled={busy || selected.size === 0}
               onClick={() => void submit()}
             >
@@ -232,11 +321,12 @@ function EventPicker({
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 }
 
 export function CommissionSellerDetailClient({ sellerId }: { sellerId: number }) {
+  const router = useRouter();
   const [wallet, setWallet] = useState<SellerWallet | null>(null);
   const [rates, setRates] = useState<SellerCommissionRate[]>([]);
   const [loading, setLoading] = useState(true);
@@ -258,45 +348,53 @@ export function CommissionSellerDetailClient({ sellerId }: { sellerId: number })
   if (error) return <p className={styles.errorBanner}>{error}</p>;
   if (!wallet) return null;
 
-  return (
-    <div>
-      <p className="small mb-2">
-        <Link href="/admin/commission/sellers">← All sellers</Link>
-      </p>
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>{wallet.seller_name}</h1>
-          <p className={styles.subtitle}>{wallet.seller_phone}</p>
-        </div>
-      </div>
+  const owes = Number(wallet.due_to_platform) > 0;
+  const owed = Number(wallet.platform_due) > 0;
+  const tiles: { label: string; value: string; hint?: string; tone?: "warn" | "good" }[] = [
+    { label: "Due to platform", value: money(wallet.due_to_platform), hint: "COD commission owed", tone: owes ? "warn" : undefined },
+    { label: "Platform due", value: money(wallet.platform_due), hint: "Owed to the seller", tone: owed ? "good" : undefined },
+    { label: "Total earning", value: money(wallet.total_earning) },
+    { label: "Platform commission", value: money(wallet.total_platform_commission), hint: "Total taken" },
+    { label: "Settled to platform", value: money(wallet.total_settled_to_platform) },
+    { label: "Paid out by platform", value: money(wallet.total_paid_out_by_platform) },
+  ];
 
-      <div className={styles.tableWrap} style={{ padding: "1.25rem", marginBottom: "1rem" }}>
-        <div className={styles.formGrid}>
-          <div className={styles.field}>
-            <label className={styles.label}>Due to platform (COD commission owed)</label>
-            <p className={styles.primaryText}>{money(wallet.due_to_platform)}</p>
+  return (
+    <div className={detail.page}>
+      <button type="button" className={detail.back} onClick={() => router.push("/admin/commission/sellers")}>
+        ← All sellers
+      </button>
+
+      <header className={detail.header}>
+        <span className={detail.avatar}>{wallet.seller_name.trim().charAt(0).toUpperCase() || "S"}</span>
+        <div className={detail.headerMain}>
+          <h1 className={detail.name}>{wallet.seller_name}</h1>
+          <div className={detail.contact}>
+            <span>{wallet.seller_phone}</span>
           </div>
-          <div className={styles.field}>
-            <label className={styles.label}>Platform due (owed to seller)</label>
-            <p className={styles.primaryText}>{money(wallet.platform_due)}</p>
-          </div>
-          <div className={styles.field}>
-            <label className={styles.label}>Total earning</label>
-            <p className={styles.secondaryText}>{money(wallet.total_earning)}</p>
-          </div>
-          <div className={styles.field}>
-            <label className={styles.label}>Total platform commission</label>
-            <p className={styles.secondaryText}>{money(wallet.total_platform_commission)}</p>
-          </div>
-          <div className={styles.field}>
-            <label className={styles.label}>Total settled to platform</label>
-            <p className={styles.secondaryText}>{money(wallet.total_settled_to_platform)}</p>
-          </div>
-          <div className={styles.field}>
-            <label className={styles.label}>Total paid out by platform</label>
-            <p className={styles.secondaryText}>{money(wallet.total_paid_out_by_platform)}</p>
+          <div className={detail.badges}>
+            {owes && <span className={`${detail.badge} ${detail.bAmber}`}>Owes the platform</span>}
+            {owed && <span className={`${detail.badge} ${detail.bBlue}`}>Platform owes seller</span>}
+            {!owes && !owed && <span className={`${detail.badge} ${detail.bGreen}`}>Settled up</span>}
           </div>
         </div>
+        <div className={detail.headerActions}>
+          <Link href={`/admin/sellers/${sellerId}`} className={detail.btn}>
+            Open seller
+          </Link>
+        </div>
+      </header>
+
+      <div className={detail.stats} style={{ gridTemplateColumns: "repeat(auto-fit, minmax(16rem, 1fr))" }}>
+        {tiles.map((t) => (
+          <div key={t.label} className={detail.stat} style={t.tone === "warn" ? { borderColor: "#f5d9a8", background: "#fffbf1" } : t.tone === "good" ? { borderColor: "#b7ebcf", background: "#f4fcf8" } : undefined}>
+            <p className={detail.statLabel}>{t.label}</p>
+            <p className={detail.statValue} style={t.tone === "warn" ? { color: "#b25e09" } : t.tone === "good" ? { color: "#0d7a4b" } : undefined}>
+              {t.value}
+            </p>
+            {t.hint && <p className={detail.hint} style={{ marginTop: "0.1rem" }}>{t.hint}</p>}
+          </div>
+        ))}
       </div>
 
       <RateForm sellerId={sellerId} rates={rates} onSaved={() => setRefreshKey((k) => k + 1)} />
