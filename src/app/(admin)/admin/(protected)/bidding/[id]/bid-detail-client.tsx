@@ -17,16 +17,26 @@ import { AuthError, clearSession } from "@/lib/auth";
 import { describeLoadError } from "@/lib/load-error";
 import { parseFieldErrors } from "@/lib/use-managed-list";
 import { Modal } from "@/components/modal";
-import { ReadonlyField } from "../../_shared/readonly-field";
 import { formatAmount, formatDateTime } from "../../catalog/listings/listing-utils";
 import {
-  bidStatusBadgeClass,
   bidStatusLabel,
-  jobStatusBadgeClass,
+  bidTone,
   jobStatusLabel,
+  jobTone,
   tierText,
 } from "../../jobs/job-utils";
 import styles from "../../management.module.css";
+import detail from "../../sellers/seller-detail.module.css";
+
+function Item({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
+  const empty = children === "" || children == null;
+  return (
+    <div className={`${detail.item} ${wide ? detail.gridWide : ""}`}>
+      <dt>{label}</dt>
+      <dd>{empty ? <span className={detail.muted}>—</span> : children}</dd>
+    </div>
+  );
+}
 
 type Dialog = "accept" | "reject" | "cancel" | null;
 
@@ -156,105 +166,139 @@ export function BidDetailClient({ id }: { id: number }) {
   const accepted = bid.status === "accepted";
   const tierRow = (tier: BidTier) => (
     <tr key={tier.id}>
-      <td>{tier.price_type}</td>
+      <td style={{ textTransform: "capitalize" }}>{tier.price_type}</td>
       <td>{tierText(tier.price, tier.price_type)}</td>
       <td>{tier.duration}</td>
-      <td className={styles.primaryText}>{formatAmount(tier.total_price)}</td>
-      <td className={styles.secondaryText}>{tier.description ?? "—"}</td>
-      <td>{hiredTierId === tier.id ? <span className={`${styles.badge} ${styles.badgeGreen}`}>Hired</span> : null}</td>
+      <td style={{ fontWeight: 700 }}>{formatAmount(tier.total_price)}</td>
+      <td>{tier.description ?? <span className={detail.muted}>—</span>}</td>
+      <td>{hiredTierId === tier.id ? <span className={`${detail.badge} ${detail.bGreen}`}>Hired</span> : null}</td>
     </tr>
   );
+  const quote =
+    bid.price_tiers.length === 1
+      ? formatAmount(bid.price_tiers[0].total_price)
+      : `${bid.price_tiers.length} options`;
+  const initial = bid.bidder.name.trim().charAt(0).toUpperCase() || "S";
 
   return (
-    <div>
-      <button type="button" className={styles.backLink} onClick={() => router.push("/admin/bidding")}>
+    <div className={detail.page}>
+      <button type="button" className={detail.back} onClick={() => router.push("/admin/bidding")}>
         ← Back to Bidding
       </button>
 
-      <div className={styles.detailHeader}>
-        <div className={styles.detailHeaderInfo}>
-          <h1 className={styles.title}>Bid #{bid.id}</h1>
-          <p className={styles.subtitle}>
-            {bid.bidder.name} on <Link href={`/admin/jobs/${bid.job.id}`}>{bid.job.title}</Link>
-          </p>
-          <div className={styles.detailBadgeRow}>
-            <span className={`${styles.badge} ${bidStatusBadgeClass(bid.status)}`}>
-              {bidStatusLabel(bid.status)}
+      <header className={detail.header}>
+        <span className={detail.avatar}>{initial}</span>
+        <div className={detail.headerMain}>
+          <h1 className={detail.name}>Bid #{bid.id}</h1>
+          <div className={detail.contact}>
+            <span>
+              {bid.bidder.name} on{" "}
+              <Link href={`/admin/jobs/${bid.job.id}`} className={detail.docLink}>
+                {bid.job.title}
+              </Link>
             </span>
-            <span className={`${styles.badge} ${jobStatusBadgeClass(bid.job.status)}`}>
+          </div>
+          <div className={detail.badges}>
+            <span className={`${detail.badge} ${bidTone(bid.status)}`}>{bidStatusLabel(bid.status)}</span>
+            <span className={`${detail.badge} ${jobTone(bid.job.status)}`}>
               Job: {jobStatusLabel(bid.job.status)}
             </span>
           </div>
         </div>
-        <div className={styles.rowActions}>
+        <div className={detail.headerActions}>
           {pending && (
             <>
-              <button type="button" className={styles.approveButton} onClick={() => open("accept")}>
-                Accept
+              <button type="button" className={`${detail.btn} ${detail.btnPrimary}`} onClick={() => open("accept")}>
+                Accept bid
               </button>
-              <button type="button" className={styles.actionButton} onClick={() => router.push(`/admin/bidding/${id}/edit`)}>
-                Update
+              <button type="button" className={detail.btn} onClick={() => router.push(`/admin/bidding/${id}/edit`)}>
+                Edit
               </button>
-              <button
-                type="button"
-                className={`${styles.actionButton} ${styles.actionButtonDanger}`}
-                onClick={() => open("cancel")}
-              >
+              <button type="button" className={`${detail.btn} ${detail.btnOutlineDanger}`} onClick={() => open("cancel")}>
                 Cancel bid
               </button>
             </>
           )}
           {accepted && (
-            <button
-              type="button"
-              className={`${styles.actionButton} ${styles.actionButtonDanger}`}
-              onClick={() => open("reject")}
-            >
+            <button type="button" className={`${detail.btn} ${detail.btnOutlineDanger}`} onClick={() => open("reject")}>
               Reject (undo hire)
             </button>
           )}
         </div>
-      </div>
+      </header>
 
       {order && (
-        <p className={styles.noticeBanner}>
+        <p className={detail.notice} role="status">
           Bid accepted. Order #{order.id} was created ({order.status.replace("_", " ")}), payable{" "}
           {formatAmount(order.payable)}. There is no order screen yet, so this is the only place it is
           shown.
         </p>
       )}
 
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Bid</h2>
-        <div className={styles.formGrid}>
-          <ReadonlyField label="Seller" value={`${bid.bidder.name} · ${bid.bidder.phone}`} />
-          <ReadonlyField label="Job" value={`${bid.job.title} (#${bid.job.id})`} />
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Message" value={bid.description ?? "—"} />
-          </div>
-          <ReadonlyField label="Proposed start" value={bid.proposed_start ? formatDateTime(bid.proposed_start) : "—"} />
-          <ReadonlyField label="Proposed end" value={bid.proposed_end ? formatDateTime(bid.proposed_end) : "—"} />
-          <ReadonlyField label="Actual start" value={bid.actual_start_date ? formatDateTime(bid.actual_start_date) : "—"} />
-          <ReadonlyField label="Actual end" value={bid.actual_end_date ? formatDateTime(bid.actual_end_date) : "—"} />
-          <ReadonlyField label="Placed" value={formatDateTime(bid.created_at)} />
-          <ReadonlyField label="Last changed" value={formatDateTime(bid.updated_at)} />
-          {bid.note && (
-            <div className={styles.formGridFull}>
-              <ReadonlyField label="Note" value={bid.note} />
-            </div>
-          )}
+      <div className={detail.stats}>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Quote</p>
+          <p className={detail.statValue}>{quote}</p>
         </div>
-        <p className={styles.fieldHint}>
-          <Link href={`/admin/jobs/${bid.job.id}`}>Open the job</Link> ·{" "}
-          <Link href={`/admin/bidding?listing=${bid.job.id}`}>All bids on this job</Link> ·{" "}
-          <Link href={`/admin/sellers/${bid.bidder.id}`}>Open the seller</Link>
-        </p>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Proposed start</p>
+          <p className={detail.statValue}>{bid.proposed_start ? new Date(bid.proposed_start).toLocaleDateString() : "—"}</p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Placed</p>
+          <p className={detail.statValue}>{new Date(bid.created_at).toLocaleDateString()}</p>
+        </div>
       </div>
 
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Price options</h2>
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Bid details</h2>
+          <p className={detail.cardDesc}>
+            <Link href={`/admin/jobs/${bid.job.id}`} className={detail.docLink}>Open the job</Link>
+            {" · "}
+            <Link href={`/admin/bidding?listing=${bid.job.id}`} className={detail.docLink}>All bids on this job</Link>
+            {" · "}
+            <Link href={`/admin/sellers/${bid.bidder.id}`} className={detail.docLink}>Open the seller</Link>
+          </p>
+        </div>
+        <dl className={detail.grid}>
+          <Item label="Seller">
+            {bid.bidder.name}
+            <span className={`${detail.verifiedTick} ${detail.muted}`}>{bid.bidder.phone}</span>
+          </Item>
+          <Item label="Job">
+            {bid.job.title} <span className={detail.muted}>#{bid.job.id}</span>
+          </Item>
+          <Item label="Message" wide>
+            {bid.description ? <span style={{ whiteSpace: "pre-line", fontWeight: 400 }}>{bid.description}</span> : ""}
+          </Item>
+          {bid.note && (
+            <Item label="Note" wide>
+              {bid.note}
+            </Item>
+          )}
+        </dl>
+
+        <div className={detail.section}>
+          <h3 className={detail.sectionTitle}>Schedule</h3>
+          <dl className={detail.grid}>
+            <Item label="Proposed start">{bid.proposed_start ? formatDateTime(bid.proposed_start) : ""}</Item>
+            <Item label="Proposed end">{bid.proposed_end ? formatDateTime(bid.proposed_end) : ""}</Item>
+            <Item label="Actual start">{bid.actual_start_date ? formatDateTime(bid.actual_start_date) : ""}</Item>
+            <Item label="Actual end">{bid.actual_end_date ? formatDateTime(bid.actual_end_date) : ""}</Item>
+            <Item label="Placed">{formatDateTime(bid.created_at)}</Item>
+            <Item label="Last changed">{formatDateTime(bid.updated_at)}</Item>
+          </dl>
+        </div>
+      </div>
+
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Price options</h2>
+          <p className={detail.cardDesc}>What the seller quoted. The buyer picks one when hiring.</p>
+        </div>
+        <div className={detail.tableWrap}>
+          <table className={detail.table}>
             <thead>
               <tr>
                 <th>Type</th>
