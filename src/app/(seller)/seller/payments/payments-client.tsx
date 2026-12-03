@@ -9,6 +9,7 @@ import { SellerPaymentRow, listSellerPayments } from "@/lib/seller-order-api";
 import { useCursorList } from "@/lib/use-cursor-list";
 import { useDebounced } from "@/lib/use-debounced";
 import shell from "../../seller-shell.module.css";
+import ox from "../orders/orders.module.css";
 import { useListingFailure } from "../listings/listing-status";
 import { LoadMore } from "../jobs/load-more";
 import { PAYMENT_STATUS_LABEL, PaymentStatusBadge } from "@/components/order-status";
@@ -57,6 +58,19 @@ export function PaymentsClient() {
         <button type="button" className={management.actionButton} onClick={refetch} disabled={loading}>
           Refresh
         </button>
+      </div>
+
+      <div className={ox.chips} data-testid="status-chips">
+        {[["", "All"], ...STATUS_FILTER.map((v) => [v, PAYMENT_STATUS_LABEL[v]])].map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            className={`${ox.chip} ${status === value ? ox.chipOn : ""}`}
+            onClick={() => setStatus(value)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       <div className={management.toolbar}>
@@ -143,7 +157,7 @@ export function PaymentsClient() {
               items.map((payment) => (
                 <tr key={payment.id} data-testid="payment-row" data-payment-id={payment.id}>
                   <td>
-                    <Link href={`/seller/orders/${payment.order}`} className={management.primaryText}>
+                    <Link href={`/seller/orders/${payment.order}`} className={ox.orderLink}>
                       Order #{payment.order}
                     </Link>
                   </td>
@@ -151,7 +165,7 @@ export function PaymentsClient() {
                   <td>
                     <PaymentStatusBadge status={payment.status} />
                   </td>
-                  <td className={management.primaryText}>{formatMoney(payment.amount)}</td>
+                  <td className={ox.money}>{formatMoney(payment.amount)}</td>
                   <td className={management.secondaryText}>{formatDateTime(payment.created_at)}</td>
                   <td>
                     <div className={management.rowActions}>
