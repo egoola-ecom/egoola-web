@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ListingFilesControl } from "@/components/listing-files-control";
 import { apiErrorDetail } from "@/lib/api";
 import { AuthError, clearSession } from "@/lib/auth";
+import { resolveMediaUrl } from "@/lib/env";
 import { describeLoadError } from "@/lib/load-error";
 import {
   GigDetail,
@@ -17,10 +18,11 @@ import { notifyPendingGigsChanged } from "@/lib/pending-gig-count";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
 import { ListingChangeHistory } from "../../catalog/listings/listing-change-history";
 import { ListingModerationPanel } from "../../catalog/listings/listing-moderation-panel";
-import { statusBadgeClass, statusLabel } from "../../catalog/listings/listing-utils";
+import { statusLabel } from "../../catalog/listings/listing-utils";
 import { GigProfileView } from "../gig-profile-view";
 import { RateDisplay } from "../gig-utils";
 import styles from "../../management.module.css";
+import detail from "../../sellers/seller-detail.module.css";
 
 export function GigDetailClient({
   id,
@@ -145,49 +147,76 @@ export function GigDetailClient({
     .filter((sku) => sku.is_active)
     .sort((a, b) => Number(a.effective_price) - Number(b.effective_price))[0];
 
+  const activePackages = gig.skus.filter((sku) => sku.is_active).length;
+
   return (
-    <div>
-      <button type="button" className={styles.backLink} onClick={() => router.push(backHref)}>
+    <div className={detail.page}>
+      <button type="button" className={detail.back} onClick={() => router.push(backHref)}>
         {backLabel}
       </button>
 
-      <div className={styles.detailHeader}>
-        <div className={styles.detailHeaderInfo}>
-          <h1 className={styles.title}>{gig.title}</h1>
-          {gig.title_bn && <p className={styles.subtitle}>{gig.title_bn}</p>}
-          <p className={styles.subtitle}>Gig · service offer</p>
-          <div className={styles.detailBadgeRow}>
-            <span className={`${styles.badge} ${statusBadgeClass(gig.status)}`}>
-              {statusLabel(gig.status)}
-            </span>
-            <RateDisplay
-              price={gig.price}
-              discountedPrice={gig.discounted_price}
-              priceType={cheapest?.price_type ?? null}
-              currency={gig.currency}
-              from
-            />
+      <header className={detail.header}>
+        <span className={detail.avatar} style={{ borderRadius: 16 }}>
+          {gig.image_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={resolveMediaUrl(gig.image_url) ?? undefined} alt="" />
+          ) : (
+            "🛠️"
+          )}
+        </span>
+        <div className={detail.headerMain}>
+          <h1 className={detail.name}>{gig.title}</h1>
+          {gig.title_bn && <div className={detail.contact}>{gig.title_bn}</div>}
+          <div className={detail.badges}>
+            <span className={`${detail.badge} ${headerBadge(gig.status)}`}>{statusLabel(gig.status)}</span>
+            <span className={`${detail.badge} ${detail.bGray}`}>Service gig</span>
+            {gig.urgent && <span className={`${detail.badge} ${detail.bAmber}`}>Urgent</span>}
           </div>
         </div>
-        <div className={styles.rowActions}>
+        <div className={detail.headerActions}>
           <button
             type="button"
-            className={styles.addButton}
+            className={`${detail.btn} ${detail.btnPrimary}`}
             onClick={() => router.push(`/admin/gigs/${id}/edit`)}
           >
-            Update
+            Edit gig
           </button>
           <button
             type="button"
-            className={`${styles.actionButton} ${styles.actionButtonDanger}`}
+            className={`${detail.btn} ${detail.btnOutlineDanger}`}
             onClick={handleDelete}
             disabled={deleting}
           >
             {deleting ? "Deleting…" : "Delete"}
           </button>
         </div>
+      </header>
+
+      <div className={detail.stats}>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Starting rate</p>
+          <p className={detail.statValue}>
+            <RateDisplay
+              price={gig.price}
+              discountedPrice={gig.discounted_price}
+              priceType={cheapest?.price_type ?? null}
+              currency={gig.currency}
+            />
+          </p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Active packages</p>
+          <p className={detail.statValue}>
+            {activePackages}{" "}
+            <span style={{ fontSize: "0.85rem", fontWeight: 500, color: "#78897f" }}>of {gig.skus.length}</span>
+          </p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Delivery</p>
+          <p className={detail.statValue}>{gig.delivery_days != null ? `${gig.delivery_days} days` : "—"}</p>
+        </div>
       </div>
-      {deleteError && <p className={styles.errorBanner}>{deleteError}</p>}
+      {deleteError && <p className={detail.error}>{deleteError}</p>}
 
       <ListingModerationPanel
         key={gig.status_change_logs.length}
@@ -199,8 +228,13 @@ export function GigDetailClient({
         onSubmit={handleModerationSubmit}
       />
 
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Thumbnail and gallery</h2>
+      <GigProfileView gig={gig} />
+
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Thumbnail and gallery</h2>
+          <p className={detail.cardDesc}>Replace the pictures buyers see. Saved separately from the form.</p>
+        </div>
         <ListingFilesControl
           mode="live"
           scope="admin"
@@ -213,8 +247,18 @@ export function GigDetailClient({
       </div>
 
       <ListingChangeHistory logs={gig.info_change_logs ?? []} />
-
-      <GigProfileView gig={gig} />
     </div>
   );
+}
+
+function headerBadge(status: string): string {
+  return status === "approved"
+    ? detail.bGreen
+    : status === "pending"
+      ? detail.bAmber
+      : status === "rejected"
+        ? detail.bRed
+        : status === "changes_requested"
+          ? detail.bBlue
+          : detail.bGray;
 }

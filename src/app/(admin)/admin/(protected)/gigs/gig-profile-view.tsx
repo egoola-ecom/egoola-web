@@ -6,12 +6,12 @@ import { getCategoryParentChain } from "@/lib/category-api";
 import { MediaPreview } from "@/components/media-preview";
 import { resolveMediaUrl } from "@/lib/env";
 import { GigDetail } from "@/lib/gig-api";
-import { ReadonlyField } from "../_shared/readonly-field";
 import { useResolvedLocation } from "../_shared/use-resolved-location";
 import { formatAmount, formatDateTime } from "../catalog/listings/listing-utils";
 import { discountStatus } from "../catalog/listings/sku-model";
 import { RateDisplay, priceTypeLabel, rateText } from "./gig-utils";
 import styles from "../management.module.css";
+import detail from "../sellers/seller-detail.module.css";
 
 /** Names for the ids a gig carries — category chain and owner — fetched once
  * per gig. Each stays null until it resolves. */
@@ -50,8 +50,14 @@ function useGigNames(gig: GigDetail) {
   return { category, owner };
 }
 
-function orDash(value: string | number | null | undefined): string {
-  return value == null || value === "" ? "—" : String(value);
+function Item({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
+  const empty = children === "" || children == null;
+  return (
+    <div className={`${detail.item} ${wide ? detail.gridWide : ""}`}>
+      <dt>{label}</dt>
+      <dd>{empty ? <span className={detail.muted}>—</span> : children}</dd>
+    </div>
+  );
 }
 
 const DISCOUNT_TEXT = {
@@ -154,38 +160,58 @@ export function GigProfileView({ gig }: { gig: GigDetail }) {
 
   return (
     <>
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Overview</h2>
-        <div className={styles.formGrid}>
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Service category" value={names.category ?? `#${gig.category}`} />
-          </div>
-          <ReadonlyField label="Owner" value={ownerText} />
-          <ReadonlyField label="Currency" value={gig.currency} />
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Title (Bangla)" value={orDash(gig.title_bn)} />
-          </div>
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Description" value={gig.description} />
-          </div>
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Description (Bangla)" value={orDash(gig.description_bn)} />
-          </div>
-          <ReadonlyField label="Slug" value={gig.slug} />
-          <ReadonlyField label="Created" value={formatDateTime(gig.created_at)} />
-          <ReadonlyField
-            label="Sent for review"
-            value={gig.requested_at ? formatDateTime(gig.requested_at) : "— (admin gig)"}
-          />
-          <ReadonlyField label="Last updated" value={formatDateTime(gig.updated_at)} />
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Overview</h2>
+          <p className={detail.cardDesc}>Who offers this service and what it is.</p>
+        </div>
+        <dl className={detail.grid}>
+          <Item label="Service category" wide>
+            {names.category ?? `#${gig.category}`}
+          </Item>
+          <Item label="Owner">{ownerText}</Item>
+          <Item label="Currency">{gig.currency}</Item>
+        </dl>
+
+        <div className={detail.section}>
+          <h3 className={detail.sectionTitle}>Content</h3>
+          <dl className={detail.grid}>
+            {gig.title_bn && (
+              <Item label="Title (Bangla)" wide>
+                {gig.title_bn}
+              </Item>
+            )}
+            <Item label="Description" wide>
+              <span style={{ whiteSpace: "pre-line", fontWeight: 400 }}>{gig.description}</span>
+            </Item>
+            {gig.description_bn && (
+              <Item label="Description (Bangla)" wide>
+                <span style={{ whiteSpace: "pre-line", fontWeight: 400 }}>{gig.description_bn}</span>
+              </Item>
+            )}
+          </dl>
+        </div>
+
+        <div className={detail.section}>
+          <h3 className={detail.sectionTitle}>Record</h3>
+          <dl className={detail.grid}>
+            <Item label="Slug">{gig.slug}</Item>
+            <Item label="Created">{formatDateTime(gig.created_at)}</Item>
+            <Item label="Last updated">{formatDateTime(gig.updated_at)}</Item>
+            <Item label="Sent for review">
+              {gig.requested_at ? formatDateTime(gig.requested_at) : "Admin gig, not reviewed"}
+            </Item>
+          </dl>
         </div>
       </div>
 
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Packages &amp; pricing</h2>
-        <div className={styles.field}>
-          <span className={styles.label}>From (lowest rate among the active packages)</span>
-          <p className={styles.readonlyValue}>
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Packages &amp; pricing</h2>
+          <p className={detail.cardDesc}>What a buyer can order and at what rate.</p>
+        </div>
+        <dl className={detail.grid}>
+          <Item label="Starting rate (cheapest active package)">
             {gig.price != null && gig.discounted_price != null ? (
               <RateDisplay
                 price={gig.price}
@@ -199,61 +225,76 @@ export function GigProfileView({ gig }: { gig: GigDetail }) {
                 currency={gig.currency}
               />
             ) : (
-              <span className={styles.secondaryText}>No active package</span>
+              <span className={detail.muted}>No active package</span>
             )}
-          </p>
-        </div>
-        <h3 className={styles.detailCardSubtitle}>Packages</h3>
-        <PackagesTable gig={gig} />
-      </div>
-
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Service details</h2>
-        <div className={styles.formGrid}>
-          <ReadonlyField label="Delivery days" value={orDash(gig.delivery_days)} />
-          <ReadonlyField label="Urgent" value={gig.urgent ? "Yes" : "No"} />
-          <ReadonlyField
-            label="Available from"
-            value={gig.available_from ? formatDateTime(gig.available_from) : "—"}
-          />
-          <ReadonlyField
-            label="Available to"
-            value={gig.available_to ? formatDateTime(gig.available_to) : "—"}
-          />
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Package includes" value={orDash(gig.package_includes)} />
-          </div>
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Package includes (Bangla)" value={orDash(gig.package_includes_bn)} />
-          </div>
+          </Item>
+        </dl>
+        <div className={detail.section}>
+          <h3 className={detail.sectionTitle}>Packages</h3>
+          <PackagesTable gig={gig} />
         </div>
       </div>
 
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Location &amp; gallery</h2>
-        <div className={styles.formGrid}>
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Location" value={location || "—"} />
-          </div>
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Service details</h2>
+          <p className={detail.cardDesc}>Delivery time and availability.</p>
+        </div>
+        <dl className={detail.grid}>
+          <Item label="Delivery days">{gig.delivery_days}</Item>
+          <Item label="Urgent">
+            <span className={`${detail.badge} ${gig.urgent ? detail.bAmber : detail.bGray}`}>
+              {gig.urgent ? "Urgent" : "Not urgent"}
+            </span>
+          </Item>
+          <Item label="Available from">{gig.available_from ? formatDateTime(gig.available_from) : ""}</Item>
+          <Item label="Available to">{gig.available_to ? formatDateTime(gig.available_to) : ""}</Item>
+          <Item label="Package includes" wide>
+            {gig.package_includes ? (
+              <span style={{ whiteSpace: "pre-line", fontWeight: 400 }}>{gig.package_includes}</span>
+            ) : (
+              ""
+            )}
+          </Item>
+          {gig.package_includes_bn && (
+            <Item label="Package includes (Bangla)" wide>
+              <span style={{ whiteSpace: "pre-line", fontWeight: 400 }}>{gig.package_includes_bn}</span>
+            </Item>
+          )}
+        </dl>
+      </div>
+
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Location &amp; gallery</h2>
+          <p className={detail.cardDesc}>Where the service is offered and its pictures.</p>
+        </div>
+        <dl className={detail.grid}>
+          <Item label="Location" wide>
+            {location}
+          </Item>
+        </dl>
+        <div className={detail.section}>
+          <h3 className={detail.sectionTitle}>Gallery</h3>
           {gig.media.length === 0 ? (
-            <div className={styles.formGridFull}>
-              <ReadonlyField label="Gallery" value="No media uploaded." />
-            </div>
+            <p className={detail.empty}>No media uploaded.</p>
           ) : (
-            <div className={styles.mediaGrid}>
+            <div className={detail.docGrid}>
               {gig.media.map((media) => {
                 const url = resolveMediaUrl(media.media_url);
                 return (
-                  <div key={media.id} className={styles.mediaTile}>
-                    <MediaPreview type={media.media_type} url={url} />
-                    <a
-                      href={url ?? undefined}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={styles.mediaLink}
-                    >
-                      Open
+                  <div key={media.id} className={detail.docCard}>
+                    <a className={detail.docPreview} href={url ?? undefined} target="_blank" rel="noreferrer">
+                      <MediaPreview type={media.media_type} url={url} />
                     </a>
+                    <div className={detail.docFoot}>
+                      <span className={detail.docLabel} style={{ textTransform: "capitalize" }}>
+                        {media.media_type}
+                      </span>
+                      <a href={url ?? undefined} target="_blank" rel="noreferrer" className={detail.docLink}>
+                        Open ↗
+                      </a>
+                    </div>
                   </div>
                 );
               })}
