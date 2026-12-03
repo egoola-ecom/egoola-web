@@ -396,12 +396,12 @@ export function ListingsClient() {
                       )}
                   </td>
                   <td className={management.secondaryText}>
-                    <div>Created: {formatDateTime(item.created_at)}</div>
-                    <div>
-                      Sent for review:{" "}
+                    <div className={management.dateLine}><span>Created</span>{formatDateTime(item.created_at)}</div>
+                    <div className={management.dateLine}>
+                      <span>Sent for review</span>
                       {item.requested_at ? formatDateTime(item.requested_at) : "Not sent yet"}
                     </div>
-                    <div>Last changed: {formatDateTime(item.updated_at)}</div>
+                    <div className={management.dateLine}><span>Last changed</span>{formatDateTime(item.updated_at)}</div>
                   </td>
                   <td>
                     <div className={management.rowActions}>

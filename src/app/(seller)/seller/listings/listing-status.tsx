@@ -40,7 +40,7 @@ export function sellerStatusClass(status: ListingStatus): string {
 
 export function SellerStatusChip({ status }: { status: ListingStatus }) {
   return (
-    <span className={`${management.badge} ${sellerStatusClass(status)}`}>
+    <span className={`${management.badge} ${sellerStatusClass(status)}`} style={{ whiteSpace: "nowrap" }}>
       {SELLER_STATUS_LABELS[status] ?? status}
     </span>
   );
