@@ -139,7 +139,14 @@
 }
 
 .statLabel {
-  font-size: 0.84rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1f3328;
+  line-height: 1.35;
+}
+
+.statHint {
+  font-size: 0.78rem;
   color: #6b7d73;
   line-height: 1.4;
 }

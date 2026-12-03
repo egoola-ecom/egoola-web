@@ -13,6 +13,8 @@ import styles from "./dashboard.module.css";
 interface Tile {
   key: string;
   label: string;
+  /** One plain sentence saying exactly what is counted. */
+  hint: string;
   href: string;
   value: string;
 }
@@ -22,47 +24,48 @@ const count = (n: number) => n.toLocaleString();
 function attentionTiles(s: DashboardSummary): Tile[] {
   const a = s.needs_attention;
   return [
-    { key: "sellers-pending", label: "Sellers waiting for verification review", href: "/admin/sellers", value: count(a.sellers_pending_review) },
-    { key: "sellers-unverified", label: "Sellers not yet verified", href: "/admin/sellers", value: count(a.sellers_unverified) },
-    { key: "listings-pending", label: "Product listings waiting for moderation", href: "/admin/catalog/listings/requests", value: count(a.listings_pending) },
-    { key: "listings-changes", label: "Product listings with changes requested", href: "/admin/catalog/listings?status=changes_requested", value: count(a.listings_changes_requested) },
-    { key: "gigs-pending", label: "Gigs waiting for moderation", href: "/admin/gigs/requests", value: count(a.gigs_pending) },
-    { key: "gigs-changes", label: "Gigs with changes requested", href: "/admin/gigs?status=changes_requested", value: count(a.gigs_changes_requested) },
-    { key: "orders-pending", label: "Orders waiting for the seller", href: "/admin/orders?status=pending", value: count(a.orders_pending) },
-    { key: "orders-disputed", label: "Orders in dispute", href: "/admin/orders?status=disputed", value: count(a.orders_disputed) },
+    { key: "sellers-pending", label: "Seller verification requests", hint: "Sellers who submitted documents and wait for your approval.", href: "/admin/sellers", value: count(a.sellers_pending_review) },
+    { key: "sellers-unverified", label: "Unverified sellers", hint: "Sellers who have not submitted verification documents yet.", href: "/admin/sellers", value: count(a.sellers_unverified) },
+    { key: "listings-pending", label: "Products to review", hint: "New or edited product listings waiting for approval.", href: "/admin/catalog/listings/requests", value: count(a.listings_pending) },
+    { key: "listings-changes", label: "Products sent back to seller", hint: "Products you asked the seller to fix. Waiting on the seller.", href: "/admin/catalog/listings?status=changes_requested", value: count(a.listings_changes_requested) },
+    { key: "gigs-pending", label: "Gigs to review", hint: "New or edited gigs (services) waiting for approval.", href: "/admin/gigs/requests", value: count(a.gigs_pending) },
+    { key: "gigs-changes", label: "Gigs sent back to seller", hint: "Gigs you asked the seller to fix. Waiting on the seller.", href: "/admin/gigs?status=changes_requested", value: count(a.gigs_changes_requested) },
+    { key: "orders-pending", label: "Orders awaiting seller action", hint: "Orders placed by buyers that the seller has not accepted yet.", href: "/admin/orders?status=pending", value: count(a.orders_pending) },
+    { key: "orders-disputed", label: "Disputed orders", hint: "Orders where the buyer and seller disagree. Needs an admin decision.", href: "/admin/orders?status=disputed", value: count(a.orders_disputed) },
   ];
 }
 
 function totalTiles(s: DashboardSummary): Tile[] {
   const t = s.totals;
   const tiles: Tile[] = [
-    { key: "buyers", label: "Buyers", href: "/admin/buyers", value: count(t.buyers) },
-    { key: "sellers", label: "Sellers", href: "/admin/sellers", value: count(t.sellers) },
-    { key: "listings", label: "Product listings", href: "/admin/catalog/listings", value: count(t.listings) },
-    { key: "gigs", label: "Gigs", href: "/admin/gigs", value: count(t.gigs) },
-    { key: "banners", label: "Banners live now", href: "/admin/cms", value: count(t.banners_live) },
+    { key: "buyers", label: "Total buyers", hint: "All registered buyer accounts.", href: "/admin/buyers", value: count(t.buyers) },
+    { key: "sellers", label: "Total sellers", hint: "All seller accounts, whatever their verification status.", href: "/admin/sellers", value: count(t.sellers) },
+    { key: "listings", label: "Total products", hint: "All product listings in every status.", href: "/admin/catalog/listings", value: count(t.listings) },
+    { key: "gigs", label: "Total gigs", hint: "All gigs (services) in every status.", href: "/admin/gigs", value: count(t.gigs) },
+    { key: "banners", label: "Active banners", hint: "Homepage banners showing to shoppers right now.", href: "/admin/cms", value: count(t.banners_live) },
   ];
   // Only a super-admin gets a number. A plain admin gets null: no tile.
-  if (t.admins !== null) tiles.push({ key: "admins", label: "Admins", href: "/admin/admins", value: count(t.admins) });
+  if (t.admins !== null) tiles.push({ key: "admins", label: "Total admins", hint: "All admin and super-admin accounts.", href: "/admin/admins", value: count(t.admins) });
   return tiles;
 }
 
 function orderTiles(s: DashboardSummary): Tile[] {
   const o = s.orders;
+  const cur = o.revenue.currency;
   return [
-    { key: "orders-today", label: "Orders placed today", href: "/admin/orders", value: count(o.today) },
-    { key: "orders-month", label: "Orders placed this month", href: "/admin/orders", value: count(o.this_month) },
-    { key: "paid-month", label: "Paid this month", href: "/admin/orders", value: formatMoney(o.revenue.paid_this_month) },
-    { key: "due", label: "Still to be collected", href: "/admin/orders", value: formatMoney(o.revenue.due_outstanding) },
+    { key: "orders-today", label: "New orders today", hint: "Orders placed since midnight, any status.", href: "/admin/orders", value: count(o.today) },
+    { key: "orders-month", label: "New orders this month", hint: "Orders placed since the 1st of this month, any status.", href: "/admin/orders", value: count(o.this_month) },
+    { key: "paid-month", label: `Payments received this month (${cur})`, hint: "Order amounts whose payment was marked paid this month.", href: "/admin/orders", value: formatMoney(o.revenue.paid_this_month) },
+    { key: "due", label: `Payments still due (${cur})`, hint: "Unpaid amount on active orders. Cancelled and rejected orders are excluded.", href: "/admin/orders", value: formatMoney(o.revenue.due_outstanding) },
   ];
 }
 
 function marketTiles(s: DashboardSummary): Tile[] {
   const m = s.marketplace;
   return [
-    { key: "carts", label: "Open carts", href: "/admin/carts", value: count(m.open_carts) },
-    { key: "jobs", label: "Jobs open for bids", href: "/admin/jobs", value: count(m.jobs_open_for_bidding) },
-    { key: "bids", label: "Bids waiting for the buyer", href: "/admin/bidding", value: count(m.bids_pending) },
+    { key: "carts", label: "Active shopping carts", hint: "Carts buyers have filled but not checked out.", href: "/admin/carts", value: count(m.open_carts) },
+    { key: "jobs", label: "Jobs accepting bids", hint: "Buyer-posted jobs that sellers can still bid on.", href: "/admin/jobs", value: count(m.jobs_open_for_bidding) },
+    { key: "bids", label: "Bids awaiting buyer decision", hint: "Seller bids the buyer has not accepted or rejected yet.", href: "/admin/bidding", value: count(m.bids_pending) },
   ];
 }
 
@@ -73,6 +76,7 @@ function TileGrid({ tiles }: { tiles: Tile[] }) {
         <Link key={tile.key} href={tile.href} className={styles.stat} data-testid={`tile-${tile.key}`}>
           <span className={styles.statValue}>{tile.value}</span>
           <span className={styles.statLabel}>{tile.label}</span>
+          <span className={styles.statHint}>{tile.hint}</span>
         </Link>
       ))}
     </div>
