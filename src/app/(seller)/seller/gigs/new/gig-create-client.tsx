@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import management from "@/app/(admin)/admin/(protected)/management.module.css";
+import { FormPage } from "@/app/(admin)/admin/(protected)/_shared/form-page";
 import {
   GigForm,
   GigFormValues,
@@ -12,7 +11,6 @@ import { SellerGigInput, createSellerGig } from "@/lib/seller-gig-api";
 import { ApiError } from "@/lib/api";
 import { addFiles, filesErrorReason } from "@/lib/listing-files-api";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
-import shell from "../../../seller-shell.module.css";
 import { useListingFailure } from "../../listings/listing-status";
 
 /** Create gig. The gig is always saved as pending and is the seller's own. It
@@ -60,26 +58,21 @@ export function GigCreateClient() {
   }
 
   return (
-    <div>
-      <Link href="/seller/gigs" className={management.backLink}>
-        ← Back to my gigs
-      </Link>
-      <h1 className={shell.pageTitle}>Create gig</h1>
-      <p className={shell.pageText}>
-        Offer a service, priced by packages. An admin checks every new gig before buyers see it.
-      </p>
-
-      <div className={management.detailCard}>
-        <GigForm
-          mode="create"
-          variant="seller"
-          fieldErrors={fieldErrors}
-          formError={formError}
-          submitting={submitting}
-          onCancel={() => router.push("/seller/gigs")}
-          onSubmit={handleSubmit}
-        />
-      </div>
-    </div>
+    <FormPage
+      title="Create gig"
+      subtitle="Offer a service, priced by packages. An admin checks every new gig before buyers see it."
+      backLabel="Back to my gigs"
+      onBack={() => router.push("/seller/gigs")}
+    >
+      <GigForm
+        mode="create"
+        variant="seller"
+        fieldErrors={fieldErrors}
+        formError={formError}
+        submitting={submitting}
+        onCancel={() => router.push("/seller/gigs")}
+        onSubmit={handleSubmit}
+      />
+    </FormPage>
   );
 }

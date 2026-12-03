@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import management from "@/app/(admin)/admin/(protected)/management.module.css";
+import detail from "@/app/(admin)/admin/(protected)/sellers/seller-detail.module.css";
+import { FormPage, formPageStyles as fp } from "@/app/(admin)/admin/(protected)/_shared/form-page";
 import {
   GigForm,
   GigFormValues,
@@ -17,7 +19,6 @@ import {
 } from "@/lib/seller-gig-api";
 import { ListingFilesControl } from "@/components/listing-files-control";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
-import shell from "../../../../seller-shell.module.css";
 import { SellerStatusChip, needsFixing, useListingFailure } from "../../../listings/listing-status";
 
 /** Edit a gig. Only what changed is sent (packages with their `id`). The save
@@ -113,17 +114,18 @@ export function GigEditClient({
   const resubmits = needsFixing(gig.status);
 
   return (
-    <div>
-      <Link href={`/seller/gigs/${id}`} className={management.backLink}>
-        ← Back to gig
-      </Link>
-      <h1 className={shell.pageTitle}>Edit gig</h1>
-      <p className={shell.pageText}>
-        {gig.title} <SellerStatusChip status={gig.status} />
-      </p>
-
+    <FormPage
+      title="Edit gig"
+      subtitle={
+        <>
+          {gig.title} <SellerStatusChip status={gig.status} />
+        </>
+      }
+      backLabel="Back to gig"
+      onBack={() => router.push(`/seller/gigs/${id}`)}
+    >
       {resubmits && (
-        <div className={management.errorBanner} role="status">
+        <div className={detail.error} role="status">
           <strong>
             {gig.status === "rejected"
               ? "An admin rejected this gig."
@@ -136,14 +138,20 @@ export function GigEditClient({
         </div>
       )}
       {gig.status === "approved" && (
-        <p className={management.secondaryText} style={{ marginBottom: "0.75rem" }}>
-          This gig is approved. Your changes are saved right away.
-        </p>
+        <p className={detail.notice}>This gig is approved. Your changes are saved right away.</p>
       )}
-      {notice && <p className={management.noticeBanner}>{notice}</p>}
+      {notice && <p className={detail.banner}>{notice}</p>}
 
-      <div className={management.detailCard} style={{ marginBottom: "1rem" }}>
-        <h2 className={management.detailCardTitle}>Files</h2>
+      <div className={fp.card}>
+        <div className={fp.cardHead}>
+          <div>
+            <h2 className={fp.cardTitle}>Thumbnail &amp; gallery</h2>
+            <p className={fp.cardDesc}>
+              Saved on their own and do not change the review status. Only saving the form below
+              sends a rejected gig back for review.
+            </p>
+          </div>
+        </div>
         <ListingFilesControl
           mode="live"
           scope="seller"
@@ -166,25 +174,19 @@ export function GigEditClient({
             )
           }
         />
-        <p className={management.fieldHint}>
-          Files are saved on their own and do not change the review status. Only saving the form
-          below sends a rejected gig back for review.
-        </p>
       </div>
 
-      <div className={management.detailCard}>
-        <GigForm
-          key={gig.updated_at}
-          mode="edit"
-          variant="seller"
-          initial={gig}
-          fieldErrors={fieldErrors}
-          formError={formError}
-          submitting={submitting}
-          onCancel={() => router.push(`/seller/gigs/${id}`)}
-          onSubmit={handleSubmit}
-        />
-      </div>
-    </div>
+      <GigForm
+        key={gig.updated_at}
+        mode="edit"
+        variant="seller"
+        initial={gig}
+        fieldErrors={fieldErrors}
+        formError={formError}
+        submitting={submitting}
+        onCancel={() => router.push(`/seller/gigs/${id}`)}
+        onSubmit={handleSubmit}
+      />
+    </FormPage>
   );
 }
