@@ -6,7 +6,7 @@ import { createBid } from "@/lib/admin-bids-api";
 import { AuthError, clearSession } from "@/lib/auth";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
 import { BidForm } from "../bid-form";
-import styles from "../../management.module.css";
+import { FormPage } from "../../_shared/form-page";
 
 /** Add Bid: places a bid on a seller's behalf. The server checks the job is
  * open and the seller has no other live bid on it; its message is shown. */
@@ -45,19 +45,13 @@ export function BidCreateClient({
   }
 
   return (
-    <div>
-      <button type="button" className={styles.backLink} onClick={() => router.push("/admin/bidding")}>
-        ← Back to Bidding
-      </button>
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>Add Bid</h1>
-          <p className={styles.subtitle}>
-            Place a bid on a job for a seller. It starts pending; hire it from its page.
-          </p>
-        </div>
-      </div>
-      <div className={styles.detailCard}>
+    <FormPage
+      title="Add Bid"
+      subtitle="Place a bid on a job for a seller. It starts pending; hire it from its page."
+      backLabel="Back to Bidding"
+      onBack={() => router.push("/admin/bidding")}
+    >
+      <>
         <BidForm
           mode="create"
           initialJob={jobId}
@@ -68,7 +62,7 @@ export function BidCreateClient({
           onCancel={() => router.push("/admin/bidding")}
           onSubmit={(input) => handleSubmit(input as Parameters<typeof createBid>[0])}
         />
-      </div>
-    </div>
+      </>
+    </FormPage>
   );
 }

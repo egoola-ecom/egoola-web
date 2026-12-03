@@ -15,6 +15,7 @@ import {
   validateTiers,
 } from "../_shared/tier-model";
 import { JobPicker } from "./job-picker";
+import { FormSection, formPageStyles as fp } from "../_shared/form-page";
 import styles from "../management.module.css";
 
 const PLACED_ERROR_KEYS = new Set([
@@ -146,12 +147,9 @@ export function BidForm({
         </p>
       ))}
 
-      <div className={styles.formGrid}>
-        {variant === "admin" && (
-          <>
-        <p className={styles.sectionDivider} style={{ borderTop: "none", paddingTop: 0 }}>
-          Who and what
-        </p>
+      {variant === "admin" && (
+        <FormSection step={1} title="Job & seller" description="Which job this bid is for, and who is bidding.">
+        <div className={styles.formGrid}>
         <div className={styles.formGridFull}>
           {mode === "create" ? (
             <>
@@ -181,9 +179,16 @@ export function BidForm({
             </p>
           )}
         </div>
-          </>
-        )}
+        </div>
+        </FormSection>
+      )}
 
+      <FormSection
+        step={variant === "admin" ? 2 : 1}
+        title="Offer"
+        description="Your message to the buyer and when you can do the work."
+      >
+      <div className={styles.formGrid}>
         <div className={`${styles.field} ${styles.formGridFull}`}>
           <label className={styles.label} htmlFor="bid-description">
             Message to the buyer (optional)
@@ -223,7 +228,15 @@ export function BidForm({
           {err("proposed_end")}
         </div>
 
-        <p className={styles.sectionDivider}>Price options</p>
+      </div>
+      </FormSection>
+
+      <FormSection
+        step={variant === "admin" ? 3 : 2}
+        title="Price options"
+        description="What the seller quotes. The buyer picks one."
+      >
+      <div className={styles.formGrid}>
         <div className={styles.formGridFull}>
           <p className={styles.fieldHint}>
             The buyer picks one option when hiring. The total is the price times the duration;
@@ -241,8 +254,9 @@ export function BidForm({
           />
         </div>
       </div>
+      </FormSection>
 
-      <div className={styles.formActions}>
+      <div className={fp.actions}>
         <button type="button" className={styles.cancelButton} onClick={onCancel} disabled={submitting}>
           Cancel
         </button>

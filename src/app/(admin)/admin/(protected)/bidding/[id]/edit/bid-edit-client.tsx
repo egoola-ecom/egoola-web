@@ -7,6 +7,7 @@ import { AuthError, clearSession } from "@/lib/auth";
 import { describeLoadError } from "@/lib/load-error";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
 import { BidForm } from "../../bid-form";
+import { FormPage } from "../../../_shared/form-page";
 import styles from "../../../management.module.css";
 
 /** Bid Update page: only a pending bid can be edited. */
@@ -82,19 +83,13 @@ export function BidEditClient({ id }: { id: number }) {
   }
 
   return (
-    <div>
-      <button type="button" className={styles.backLink} onClick={() => router.push(back)}>
-        ← Back to Bid
-      </button>
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>Update Bid</h1>
-          <p className={styles.subtitle}>
-            {bid.bidder.name} on {bid.job.title}
-          </p>
-        </div>
-      </div>
-      <div className={styles.detailCard}>
+    <FormPage
+      title="Update Bid"
+      subtitle={<>{bid.bidder.name} on {bid.job.title}</>}
+      backLabel="Back to Bid"
+      onBack={() => router.push(back)}
+    >
+      <>
         {bid.status === "pending" ? (
           <BidForm
             mode="edit"
@@ -108,7 +103,7 @@ export function BidEditClient({ id }: { id: number }) {
         ) : (
           <p className={styles.fieldHint}>This bid can no longer be edited (only a pending bid can).</p>
         )}
-      </div>
-    </div>
+      </>
+    </FormPage>
   );
 }
