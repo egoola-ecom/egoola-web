@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SellerProfileChangeLog } from "@/lib/accounts-api";
 import { resolveMediaUrl } from "@/lib/env";
 import styles from "../management.module.css";
+import card from "./seller-detail.module.css";
 
 const KEY_LABELS: Record<string, string> = {
   name: "Name",
@@ -199,8 +200,11 @@ function ChangeBlock({
  * "before → after". */
 export function ProfileChangeHistory({ logs }: { logs: SellerProfileChangeLog[] }) {
   return (
-    <div className={styles.detailCard}>
-      <h2 className={styles.detailCardTitle}>Profile change history</h2>
+    <div className={card.card}>
+      <div className={card.cardHead}>
+        <h2 className={card.cardTitle}>Profile change history</h2>
+        <p className={card.cardDesc}>Edits made to this profile, newest first.</p>
+      </div>
       {logs.length === 0 ? (
         <p className={styles.stateRow}>No profile changes yet.</p>
       ) : (
