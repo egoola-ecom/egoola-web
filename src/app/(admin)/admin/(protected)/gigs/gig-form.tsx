@@ -30,6 +30,7 @@ import {
   initialPackages,
   validatePackages,
 } from "./package-model";
+import { FormSection, formPageStyles as fp } from "../_shared/form-page";
 import styles from "../management.module.css";
 
 /** What the form hands to its parent: the JSON body (the whole gig on create,
@@ -307,10 +308,8 @@ export function GigForm({
         </p>
       ))}
 
+      <FormSection step={1} title="Basics" description="Who offers the gig and what it is.">
       <div className={styles.formGrid}>
-        <p className={styles.sectionDivider} style={{ borderTop: "none", paddingTop: 0 }}>
-          Basics
-        </p>
 
         <div className={`${styles.field} ${styles.formGridFull}`}>
           <label className={styles.label} htmlFor="gig-title">
@@ -405,7 +404,11 @@ export function GigForm({
           </>
         )}
 
-        <p className={styles.sectionDivider}>Packages &amp; pricing</p>
+      </div>
+      </FormSection>
+
+      <FormSection step={2} title="Packages & pricing" description="What a buyer can order and at what rate.">
+      <div className={styles.formGrid}>
         <div className={styles.formGridFull}>
           <PackagesEditor
             mode={mode}
@@ -434,7 +437,11 @@ export function GigForm({
           </div>
         )}
 
-        <p className={styles.sectionDivider}>Service details</p>
+      </div>
+      </FormSection>
+
+      <FormSection step={3} title="Service details" description="Delivery time and availability.">
+      <div className={styles.formGrid}>
 
         <div className={styles.field}>
           <label className={styles.label} htmlFor="gig-delivery-days">
@@ -511,7 +518,11 @@ export function GigForm({
           {err("package_includes_bn")}
         </div>
 
-        <p className={styles.sectionDivider}>Location</p>
+      </div>
+      </FormSection>
+
+      <FormSection step={4} title="Location" description="Where it is.">
+      <div className={styles.formGrid}>
         <div className={styles.formGridFull}>
           <GeographyFields geo={geo} />
           {err("country")}
@@ -520,9 +531,12 @@ export function GigForm({
           {err("thana")}
         </div>
 
+      </div>
+      </FormSection>
+
         {mode === "create" && (
-          <>
-            <p className={styles.sectionDivider}>Thumbnail and gallery</p>
+          <FormSection step={5} title="Thumbnail & gallery" description="The pictures buyers see." optional>
+          <div className={styles.formGrid}>
             <div className={styles.formGridFull}>
               <ListingFilesControl
                 mode="staged"
@@ -533,12 +547,13 @@ export function GigForm({
                 disabled={submitting}
               />
             </div>
-          </>
+          </div>
+          </FormSection>
         )}
 
         {mode === "create" && !isSeller && (
-          <>
-            <p className={styles.sectionDivider}>Initial status</p>
+          <FormSection step={6} title="Initial status" description="Where the new record starts." optional>
+          <div className={styles.formGrid}>
             <div className={styles.field}>
               <label className={styles.label} htmlFor="gig-initial-status">
                 Status
@@ -573,12 +588,13 @@ export function GigForm({
                 {err("note")}
               </div>
             )}
-          </>
+          </div>
+          </FormSection>
         )}
 
         {sendsForReview && (
-          <>
-            <p className={styles.sectionDivider}>Send for review</p>
+          <FormSection step={7} title="Send for review" description="Saving sends this back to the admin." optional>
+          <div className={styles.formGrid}>
             <div className={`${styles.field} ${styles.formGridFull}`}>
               <label className={styles.label} htmlFor="gig-reviewer-note">
                 Message to the reviewer (optional)
@@ -597,11 +613,11 @@ export function GigForm({
                 button.
               </p>
             </div>
-          </>
+          </div>
+          </FormSection>
         )}
-      </div>
 
-      <div className={styles.formActions}>
+      <div className={fp.actions}>
         <button
           type="button"
           className={styles.cancelButton}

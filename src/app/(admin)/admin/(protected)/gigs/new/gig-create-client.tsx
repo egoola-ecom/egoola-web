@@ -8,7 +8,7 @@ import { addFiles, filesErrorReason } from "@/lib/listing-files-api";
 import { notifyPendingGigsChanged } from "@/lib/pending-gig-count";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
 import { GigForm, GigFormValues } from "../gig-form";
-import styles from "../../management.module.css";
+import { FormPage } from "../../_shared/form-page";
 
 const GIGS_LIST = "/admin/gigs";
 
@@ -59,21 +59,14 @@ export function GigCreateClient() {
   }
 
   return (
-    <div>
-      <button type="button" className={styles.backLink} onClick={() => router.push(GIGS_LIST)}>
-        ← Back to Gigs
-      </button>
+    <FormPage
+      title="Add Gig"
+      subtitle="Create a service offer, priced by packages. Admin-created gigs are approved by default."
+      backLabel="Back to Gigs"
+      onBack={() => router.push(GIGS_LIST)}
+    >
 
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>Add Gig</h1>
-          <p className={styles.subtitle}>
-            Create a service offer, priced by packages. Admin-created gigs are approved by default.
-          </p>
-        </div>
-      </div>
-
-      <div className={styles.detailCard}>
+      <>
         <GigForm
           mode="create"
           fieldErrors={fieldErrors}
@@ -82,7 +75,7 @@ export function GigCreateClient() {
           onCancel={() => router.push(GIGS_LIST)}
           onSubmit={handleSubmit}
         />
-      </div>
-    </div>
+      </>
+    </FormPage>
   );
 }

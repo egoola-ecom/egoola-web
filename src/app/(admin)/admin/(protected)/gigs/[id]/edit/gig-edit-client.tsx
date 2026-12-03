@@ -13,6 +13,7 @@ import { ListingFilesControl } from "@/components/listing-files-control";
 import { notifyPendingGigsChanged } from "@/lib/pending-gig-count";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
 import { GigForm, GigFormValues } from "../../gig-form";
+import { FormPage, formPageStyles as fp } from "../../../_shared/form-page";
 import styles from "../../../management.module.css";
 
 /** Gig Update page — the editable form, reached only via the "Update" button
@@ -102,21 +103,12 @@ export function GigEditClient({
   }
 
   return (
-    <div>
-      <button
-        type="button"
-        className={styles.backLink}
-        onClick={() => router.push(`/admin/gigs/${id}`)}
-      >
-        ← Back to Gig Details
-      </button>
-
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>Update Gig</h1>
-          <p className={styles.subtitle}>{gig.title}</p>
-        </div>
-      </div>
+    <FormPage
+      title="Update Gig"
+      subtitle={<>{gig.title}</>}
+      backLabel="Back to Gig Details"
+      onBack={() => router.push(`/admin/gigs/${id}`)}
+    >
 
       {initialFilesError && (
         <p className={styles.errorBanner}>
@@ -125,8 +117,13 @@ export function GigEditClient({
         </p>
       )}
 
-      <div className={styles.detailCard} style={{ marginBottom: "1rem" }}>
-        <p className={styles.sectionDivider}>Files</p>
+      <div className={fp.card}>
+        <div className={fp.cardHead}>
+          <div>
+            <h2 className={fp.cardTitle}>Thumbnail & gallery</h2>
+            <p className={fp.cardDesc}>Saved on their own, separately from the form below.</p>
+          </div>
+        </div>
         <ListingFilesControl
           mode="live"
           scope="admin"
@@ -144,7 +141,7 @@ export function GigEditClient({
         />
       </div>
 
-      <div className={styles.detailCard}>
+      <>
         <GigForm
           mode="edit"
           initial={gig}
@@ -154,7 +151,7 @@ export function GigEditClient({
           onCancel={() => router.push(`/admin/gigs/${id}`)}
           onSubmit={handleSubmit}
         />
-      </div>
-    </div>
+      </>
+    </FormPage>
   );
 }
