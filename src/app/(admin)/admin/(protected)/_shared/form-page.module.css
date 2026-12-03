@@ -1,0 +1,142 @@
+/* Full-page create/edit forms (seller, buyer): a header, stacked section
+ * cards and a sticky action bar. Inputs keep the shared management.module.css
+ * styling. */
+.page {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding-bottom: 5.5rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: none;
+  background: transparent;
+  padding: 0.25rem 0;
+  margin-bottom: 0.9rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #5d6f65;
+  cursor: pointer;
+}
+
+.back:hover {
+  color: #0d7a4b;
+}
+
+.head {
+  margin-bottom: 1.5rem;
+}
+
+.title {
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #0f1f18;
+}
+
+.subtitle {
+  margin-top: 0.25rem;
+  font-size: 0.92rem;
+  color: #5d6f65;
+}
+
+.card {
+  margin-bottom: 1rem;
+  padding: 1.5rem 1.75rem;
+  background: #fff;
+  border: 1px solid #e4eae6;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 31, 24, 0.04);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #eef3f0;
+}
+
+.step {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #e6f9ef;
+  color: #0d7a4b;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.cardTitle {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #0f1f18;
+}
+
+.cardDesc {
+  margin-top: 0.1rem;
+  font-size: 0.82rem;
+  color: #78897f;
+}
+
+.optional {
+  margin-left: auto;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: #eef2f0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #5d6f65;
+}
+
+.error {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #fbcaca;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b42318;
+}
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin: 1.5rem -0.5rem 0;
+  padding: 0.9rem 1.25rem;
+  border: 1px solid #e4eae6;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 -6px 24px -12px rgba(15, 31, 24, 0.18);
+}
+
+.actionsNote {
+  margin-right: auto;
+  font-size: 0.8rem;
+  color: #78897f;
+}
+
+@media (max-width: 36rem) {
+  .card {
+    padding: 1.1rem;
+  }
+
+  .actionsNote {
+    display: none;
+  }
+}
