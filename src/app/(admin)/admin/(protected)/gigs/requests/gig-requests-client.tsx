@@ -25,6 +25,7 @@ import { AuthError, clearSession } from "@/lib/auth";
 import { formatDateTime } from "../../catalog/listings/listing-utils";
 import { SellerFilterPicker } from "../../catalog/listings/seller-filter-picker";
 import { PRICE_TYPE_OPTIONS, RateDisplay } from "../gig-utils";
+import { RequestRowActions } from "../../_shared/request-row-actions";
 import styles from "../../management.module.css";
 
 /** `requested_at` for a gig that was created and never sent back is the
@@ -500,39 +501,13 @@ export function GigRequestsClient() {
                       {formatDateTime(item.requested_at ?? item.created_at)}
                     </td>
                     <td>
-                      <div className={styles.rowActions}>
-                        <button
-                          type="button"
-                          className={styles.actionButton}
-                          onClick={() => router.push(`/admin/gigs/${item.id}?from=requests`)}
-                        >
-                          Review
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.actionButton}
-                          disabled={busy}
-                          onClick={() => approveOne(item)}
-                        >
-                          Approve
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.actionButton}
-                          disabled={busy}
-                          onClick={() => openDecision({ status: "changes_requested", item })}
-                        >
-                          Request changes
-                        </button>
-                        <button
-                          type="button"
-                          className={`${styles.actionButton} ${styles.actionButtonDanger}`}
-                          disabled={busy}
-                          onClick={() => openDecision({ status: "rejected", item })}
-                        >
-                          Reject
-                        </button>
-                      </div>
+                      <RequestRowActions
+                        busy={busy}
+                        onReview={() => router.push(`/admin/gigs/${item.id}?from=requests`)}
+                        onApprove={() => approveOne(item)}
+                        onRequestChanges={() => openDecision({ status: "changes_requested", item })}
+                        onReject={() => openDecision({ status: "rejected", item })}
+                      />
                     </td>
                   </tr>
                 );
