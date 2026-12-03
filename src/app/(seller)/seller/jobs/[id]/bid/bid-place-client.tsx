@@ -9,7 +9,8 @@ import { tierText } from "@/app/(admin)/admin/(protected)/jobs/job-utils";
 import { describeLoadError } from "@/lib/load-error";
 import { SellerBidInput, SellerJobDetail, bidIsLive, getSellerJob, placeBid } from "@/lib/seller-job-api";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
-import shell from "../../../../seller-shell.module.css";
+import detail from "@/app/(admin)/admin/(protected)/sellers/seller-detail.module.css";
+import { FormPage } from "@/app/(admin)/admin/(protected)/_shared/form-page";
 import { useListingFailure } from "../../../listings/listing-status";
 import { useSeller } from "../../../seller-context";
 
@@ -70,11 +71,11 @@ export function BidPlaceClient({ jobId }: { jobId: number }) {
   if (loading) return <p className={management.stateRow}>Loading…</p>;
   if (loadError || !job) {
     return (
-      <div>
-        <Link href="/seller/jobs" className={management.backLink}>
+      <div className={detail.page}>
+        <Link href="/seller/jobs" className={detail.back}>
           ← Back to the job board
         </Link>
-        <p className={management.errorBanner}>{loadError ?? "Job not found."}</p>
+        <p className={detail.error}>{loadError ?? "Job not found."}</p>
       </div>
     );
   }
@@ -83,35 +84,34 @@ export function BidPlaceClient({ jobId }: { jobId: number }) {
   const hasLive = job.my_bids.some(bidIsLive);
 
   return (
-    <div>
-      <Link href={back} className={management.backLink}>
-        ← Back to the job
-      </Link>
-      <h1 className={shell.pageTitle}>Place a bid</h1>
-      <p className={shell.pageText}>
-        {job.title}
-        {job.budget && <> · the buyer&apos;s budget is {tierText(job.budget.price, job.budget.price_type)}</>}
-      </p>
-
-      <div className={management.detailCard}>
-        {closed ? (
-          <p className={management.fieldHint}>This job isn&apos;t open for bidding.</p>
-        ) : hasLive ? (
-          <p className={management.fieldHint}>
-            You already have a live bid on this job. Open it from the job page to change or cancel it.
-          </p>
-        ) : (
-          <BidForm
-            mode="create"
-            variant="seller"
-            fieldErrors={fieldErrors}
-            formError={formError}
-            submitting={submitting}
-            onCancel={() => router.push(back)}
-            onSubmit={handleSubmit}
-          />
-        )}
-      </div>
-    </div>
+    <FormPage
+      title="Place a bid"
+      subtitle={
+        <>
+          {job.title}
+          {job.budget && <> · the buyer&apos;s budget is {tierText(job.budget.price, job.budget.price_type)}</>}
+        </>
+      }
+      backLabel="Back to the job"
+      onBack={() => router.push(back)}
+    >
+      {closed ? (
+        <p className={detail.notice}>This job isn&apos;t open for bidding.</p>
+      ) : hasLive ? (
+        <p className={detail.notice}>
+          You already have a live bid on this job. Open it from the job page to change or cancel it.
+        </p>
+      ) : (
+        <BidForm
+          mode="create"
+          variant="seller"
+          fieldErrors={fieldErrors}
+          formError={formError}
+          submitting={submitting}
+          onCancel={() => router.push(back)}
+          onSubmit={handleSubmit}
+        />
+      )}
+    </FormPage>
   );
 }

@@ -3,18 +3,19 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import management from "@/app/(admin)/admin/(protected)/management.module.css";
-import { ReadonlyField } from "@/app/(admin)/admin/(protected)/_shared/readonly-field";
+import detail from "@/app/(admin)/admin/(protected)/sellers/seller-detail.module.css";
+import { Item } from "@/app/(admin)/admin/(protected)/_shared/detail-parts";
 import { formatDateTime } from "@/app/(admin)/admin/(protected)/catalog/listings/listing-utils";
 import {
-  bidStatusBadgeClass,
   bidStatusLabel,
-  jobStatusBadgeClass,
+  bidTone,
   jobStatusLabel,
+  jobTone,
   tierText,
 } from "@/app/(admin)/admin/(protected)/jobs/job-utils";
 import { describeLoadError } from "@/lib/load-error";
 import { SellerJobDetail, bidIsLive, getSellerJob, hiredTierId } from "@/lib/seller-job-api";
-import shell from "../../../seller-shell.module.css";
+import styles from "../jobs.module.css";
 import { useSeller } from "../../seller-context";
 import { BidTierTable } from "../../bids/bid-tier-table";
 
@@ -58,106 +59,113 @@ export function SellerJobDetailClient({ id }: { id: number }) {
   if (loading) return <p className={management.stateRow}>Loading…</p>;
   if (loadError || !job) {
     return (
-      <div>
-        <Link href="/seller/jobs" className={management.backLink}>
+      <div className={detail.page}>
+        <Link href="/seller/jobs" className={detail.back}>
           ← Back to the job board
         </Link>
-        <p className={management.errorBanner}>{loadError ?? "Job not found."}</p>
+        <p className={detail.error}>{loadError ?? "Job not found."}</p>
       </div>
     );
   }
 
   const blocked = bidBlockedReason(job);
-  const place = [
-    job.location.thana,
-    job.location.city,
-    job.location.state,
-    job.location.country,
-  ]
+  const place = [job.location.thana, job.location.city, job.location.state, job.location.country]
     .filter((p) => p != null)
     .map((p) => p.name)
     .join(", ");
+  const days = job.delivery_days != null ? `${job.delivery_days} ${job.delivery_days === 1 ? "day" : "days"}` : "—";
 
   return (
-    <div>
-      <Link href="/seller/jobs" className={management.backLink}>
+    <div className={detail.page}>
+      <Link href="/seller/jobs" className={detail.back}>
         ← Back to the job board
       </Link>
 
-      <div className={management.detailHeader}>
-        <div className={management.detailHeaderInfo}>
-          <h1 className={shell.pageTitle}>{job.title}</h1>
-          {job.title_bn && <p className={management.subtitle}>{job.title_bn}</p>}
-          <div className={management.detailBadgeRow}>
-            <span className={`${management.badge} ${jobStatusBadgeClass(job.status)}`}>
-              {jobStatusLabel(job.status)}
-            </span>
-            {job.urgent && <span className={`${management.badge} ${management.badgeRed}`}>Urgent</span>}
-            <span className={management.secondaryText}>{job.category.name}</span>
+      <header className={detail.header}>
+        <span className={detail.avatar} style={{ borderRadius: 16 }}>
+          {job.title.trim().charAt(0).toUpperCase() || "J"}
+        </span>
+        <div className={detail.headerMain}>
+          <h1 className={detail.name}>{job.title}</h1>
+          {job.title_bn && <div className={detail.contact}>{job.title_bn}</div>}
+          <div className={detail.badges}>
+            <span className={`${detail.badge} ${jobTone(job.status)}`}>{jobStatusLabel(job.status)}</span>
+            {job.urgent && <span className={`${detail.badge} ${detail.bRed}`}>Urgent</span>}
+            <span className={`${detail.badge} ${detail.bGray}`}>{job.category.name}</span>
           </div>
         </div>
-        <div className={management.rowActions}>
+        <div className={detail.headerActions}>
           {blocked == null && (
-            <Link href={`/seller/jobs/${job.id}/bid`} className={management.addButton}>
+            <Link href={`/seller/jobs/${job.id}/bid`} className={`${detail.btn} ${detail.btnPrimary}`}>
               Place a bid
             </Link>
           )}
         </div>
-      </div>
+      </header>
 
       {blocked && (
-        <p className={management.noticeBanner} role="status">
+        <p className={detail.notice} role="status">
           {blocked}
         </p>
       )}
 
-      <div className={management.detailCard}>
-        <h2 className={management.detailCardTitle}>The job</h2>
-        <div className={management.formGrid}>
-          <ReadonlyField
-            label="Budget"
-            value={job.budget ? tierText(job.budget.price, job.budget.price_type) : "—"}
-          />
-          <ReadonlyField
-            label="Delivery"
-            value={job.delivery_days != null ? `${job.delivery_days} ${job.delivery_days === 1 ? "day" : "days"}` : "—"}
-          />
-          <div className={management.formGridFull}>
-            <ReadonlyField label="Description" value={job.description || "—"} />
-          </div>
-          {job.package_includes && (
-            <div className={management.formGridFull}>
-              <ReadonlyField label="What is included" value={job.package_includes} />
-            </div>
-          )}
-          <ReadonlyField label="Needed from" value={job.available_from ? formatDateTime(job.available_from) : "—"} />
-          <ReadonlyField label="Needed until" value={job.available_to ? formatDateTime(job.available_to) : "—"} />
-          <ReadonlyField label="Where" value={place || "—"} />
-          <ReadonlyField label="Bids so far" value={String(job.bid_count)} />
-          <ReadonlyField label="Posted" value={formatDateTime(job.created_at)} />
+      <div className={detail.stats}>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Budget</p>
+          <p className={detail.statValue}>
+            {job.budget ? tierText(job.budget.price, job.budget.price_type) : "—"}
+          </p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Delivery</p>
+          <p className={detail.statValue}>{days}</p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Bids so far</p>
+          <p className={detail.statValue}>{job.bid_count}</p>
         </div>
       </div>
 
-      <div className={management.detailCard}>
-        <h2 className={management.detailCardTitle}>
-          Your bids on this job ({job.my_bids.length})
-        </h2>
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>The job</h2>
+          <p className={detail.cardDesc}>What the buyer needs, and when and where.</p>
+        </div>
+        <dl className={detail.grid}>
+          <Item label="Description" wide>
+            {job.description ? <span style={{ whiteSpace: "pre-line", fontWeight: 400 }}>{job.description}</span> : ""}
+          </Item>
+          {job.package_includes && (
+            <Item label="What is included" wide>
+              <span style={{ whiteSpace: "pre-line", fontWeight: 400 }}>{job.package_includes}</span>
+            </Item>
+          )}
+          <Item label="Needed from">{job.available_from ? formatDateTime(job.available_from) : ""}</Item>
+          <Item label="Needed until">{job.available_to ? formatDateTime(job.available_to) : ""}</Item>
+          <Item label="Where">{place}</Item>
+          <Item label="Posted">{formatDateTime(job.created_at)}</Item>
+        </dl>
+      </div>
+
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Your bids on this job ({job.my_bids.length})</h2>
+          <p className={detail.cardDesc}>Open a bid to change the price or cancel it.</p>
+        </div>
         {job.my_bids.length === 0 ? (
-          <p className={management.fieldHint}>You have not bid on this job.</p>
+          <p className={detail.empty}>You have not bid on this job.</p>
         ) : (
           job.my_bids.map((bid) => (
-            <div key={bid.id} style={{ marginBottom: "1.25rem" }}>
-              <div className={management.detailBadgeRow}>
+            <div key={bid.id} className={styles.bidBlock}>
+              <div className={styles.bidHead}>
                 <strong>Bid #{bid.id}</strong>
-                <span className={`${management.badge} ${bidStatusBadgeClass(bid.status)}`}>
-                  {bidStatusLabel(bid.status)}
-                </span>
-                <span className={management.secondaryText}>placed {formatDateTime(bid.created_at)}</span>
-                <Link href={`/seller/bids/${bid.id}`} className={management.actionButton}>
+                <span className={`${detail.badge} ${bidTone(bid.status)}`}>{bidStatusLabel(bid.status)}</span>
+                <span className={detail.muted}>placed {formatDateTime(bid.created_at)}</span>
+                <Link href={`/seller/bids/${bid.id}`} className={detail.btn}>
                   Open bid
                 </Link>
               </div>
-              {bid.description && <p>{bid.description}</p>}
+              {bid.description && <p className={styles.bidText}>{bid.description}</p>}
               <BidTierTable tiers={bid.price_tiers} hiredId={hiredTierId(bid)} />
             </div>
           ))
