@@ -63,6 +63,7 @@ const COMMISSION_SETTINGS_HREF = "/admin/commission/settings";
 const COMMISSION_SELLERS_HREF = "/admin/commission/sellers";
 const COMMISSION_WITHDRAWALS_HREF = "/admin/commission/withdrawals";
 const COMMISSION_PAYMENTS_HREF = "/admin/commission/commission-payments";
+const COMMISSION_PAYOUT_REQUESTS_HREF = "/admin/commission/payout-requests";
 
 /** Which waiting-count a menu entry shows as a badge. */
 type Badge = "sellerRequests" | "pendingListings" | "pendingGigs";
@@ -162,6 +163,7 @@ const NAV_ITEMS: NavItem[] = [
     children: [
       { href: COMMISSION_SETTINGS_HREF, label: "Settings" },
       { href: COMMISSION_SELLERS_HREF, label: "Sellers" },
+      { href: COMMISSION_PAYOUT_REQUESTS_HREF, label: "Payout Requests" },
       { href: COMMISSION_WITHDRAWALS_HREF, label: "Withdrawals" },
       { href: COMMISSION_PAYMENTS_HREF, label: "Commission Payments" },
     ],
