@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import management from "@/app/(admin)/admin/(protected)/management.module.css";
+import detail from "@/app/(admin)/admin/(protected)/sellers/seller-detail.module.css";
+import { formatDateTime } from "@/app/(admin)/admin/(protected)/catalog/listings/listing-utils";
+import { resolveMediaUrl } from "@/lib/env";
 import { RateDisplay } from "@/app/(admin)/admin/(protected)/gigs/gig-utils";
 import { ListingFilesControl } from "@/components/listing-files-control";
 import { ApiError } from "@/lib/api";
@@ -10,9 +13,7 @@ import {
   SellerGigDetail,
   getSellerGig,
 } from "@/lib/seller-gig-api";
-import shell from "../../../seller-shell.module.css";
-import { SellerStatusChip, needsFixing, useListingFailure } from "../../listings/listing-status";
-import { StatusTimeline } from "../../listings/seller-listing-view";
+import { SELLER_STATUS_LABELS, describeStatusLog, needsFixing, useListingFailure } from "../../listings/listing-status";
 import { SellerGigView } from "../seller-gig-view";
 
 const NOTICES: Record<string, string> = {
@@ -26,16 +27,18 @@ const NOTICES: Record<string, string> = {
 function StatusBanner({ gig }: { gig: SellerGigDetail }) {
   if (gig.status === "pending") {
     return (
-      <div className={management.noticeBanner} role="status">
-        <strong>Waiting for review.</strong> An admin will check this gig. You can still edit it
-        meanwhile; it keeps its place in the queue.
-        {gig.note && <div>Your message to the reviewer: {gig.note}</div>}
+      <div className={detail.banner} role="status">
+        <div>
+          <strong>Waiting for review.</strong> An admin will check this gig. You can still edit it
+          meanwhile; it keeps its place in the queue.
+          {gig.note && <div>Your message to the reviewer: {gig.note}</div>}
+        </div>
       </div>
     );
   }
   if (gig.status === "approved") {
     return (
-      <div className={management.noticeBanner} role="status">
+      <div className={detail.notice} role="status">
         <strong>Approved.</strong> Your edits save right away and the gig stays approved.
         {gig.note && <div>Note from the admin: {gig.note}</div>}
       </div>
@@ -48,13 +51,42 @@ function StatusBanner({ gig }: { gig: SellerGigDetail }) {
         ? "An admin asked for changes."
         : "This gig is a draft.";
   return (
-    <div className={management.errorBanner} role="status">
+    <div className={detail.error} role="status">
       <strong>{title}</strong>
       {gig.note && <div>Reason: {gig.note}</div>}
       <div>
         Edit the gig and save it: saving sends it back to the admin for review.{" "}
         <Link href={`/seller/gigs/${gig.id}/edit`}>Edit and send for review</Link>
       </div>
+    </div>
+  );
+}
+
+function GigHistory({ gig }: { gig: SellerGigDetail }) {
+  const logs = [...gig.status_change_logs].sort(
+    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+  );
+  const oldestId = logs.length > 0 ? logs[logs.length - 1].id : null;
+  return (
+    <div className={detail.card}>
+      <div className={detail.cardHead}>
+        <h2 className={detail.cardTitle}>History</h2>
+        <p className={detail.cardDesc}>Every step this gig has been through.</p>
+      </div>
+      {logs.length === 0 ? (
+        <p className={detail.empty}>No history yet.</p>
+      ) : (
+        <ol className={detail.timeline}>
+          {logs.map((log) => (
+            <li key={log.id} className={detail.tlItem}>
+              <div className={detail.tlHead}>
+                <span className={detail.tlTitle}>{describeStatusLog(log, log.id === oldestId)}</span>
+              </div>
+              <div className={detail.tlMeta}>{formatDateTime(log.created_at)}</div>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }
@@ -119,40 +151,79 @@ export function GigDetailClient({ id, notice }: { id: number; notice: string | n
     .filter((sku) => sku.is_active)
     .sort((a, b) => Number(a.effective_price) - Number(b.effective_price))[0];
 
+  const activePackages = gig.skus.filter((sku) => sku.is_active).length;
+
   return (
-    <div>
-      <Link href="/seller/gigs" className={management.backLink}>
+    <div className={detail.page}>
+      <Link href="/seller/gigs" className={detail.back}>
         ← Back to my gigs
       </Link>
 
-      <div className={management.detailHeader}>
-        <div className={management.detailHeaderInfo}>
-          <h1 className={shell.pageTitle}>{gig.title}</h1>
-          <p className={shell.pageText} style={{ marginBottom: "0.5rem" }}>
-            Gig · service offer
-          </p>
-          <div className={management.detailBadgeRow}>
-            <SellerStatusChip status={gig.status} />
+      <header className={detail.header}>
+        <span className={detail.avatar} style={{ borderRadius: 16 }}>
+          {gig.image_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={resolveMediaUrl(gig.image_url) ?? undefined} alt="" />
+          ) : (
+            "🛠️"
+          )}
+        </span>
+        <div className={detail.headerMain}>
+          <h1 className={detail.name}>{gig.title}</h1>
+          {gig.title_bn && <div className={detail.contact}>{gig.title_bn}</div>}
+          <div className={detail.badges}>
+            <span className={`${detail.badge} ${headerBadge(gig.status)}`}>
+              {SELLER_STATUS_LABELS[gig.status] ?? gig.status}
+            </span>
+            <span className={`${detail.badge} ${detail.bGray}`}>Service gig</span>
+            {gig.urgent && <span className={`${detail.badge} ${detail.bAmber}`}>Urgent</span>}
+          </div>
+        </div>
+        <div className={detail.headerActions}>
+          <Link href={`/seller/gigs/${id}/edit`} className={`${detail.btn} ${detail.btnPrimary}`}>
+            {needsFixing(gig.status) ? "Edit and send for review" : "Edit gig"}
+          </Link>
+        </div>
+      </header>
+
+      <div className={detail.stats}>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Starting rate</p>
+          <p className={detail.statValue}>
             <RateDisplay
               price={gig.price}
               discountedPrice={gig.discounted_price}
               priceType={cheapest?.price_type ?? null}
               currency={gig.currency}
-              from
             />
-          </div>
+          </p>
         </div>
-        <div className={management.rowActions}>
-          <Link href={`/seller/gigs/${id}/edit`} className={management.addButton}>
-            {needsFixing(gig.status) ? "Edit and send for review" : "Edit"}
-          </Link>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Active packages</p>
+          <p className={detail.statValue}>
+            {activePackages}{" "}
+            <span style={{ fontSize: "0.85rem", fontWeight: 500, color: "#78897f" }}>of {gig.skus.length}</span>
+          </p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Delivery</p>
+          <p className={detail.statValue}>{gig.delivery_days != null ? `${gig.delivery_days} days` : "—"}</p>
         </div>
       </div>
 
-      {notice && NOTICES[notice] && <p className={management.noticeBanner}>{NOTICES[notice]}</p>}
+      {notice && NOTICES[notice] && <p className={detail.notice}>{NOTICES[notice]}</p>}
       <StatusBanner gig={gig} />
-      <div className={management.detailCard}>
-        <h2 className={management.detailCardTitle}>Thumbnail and gallery</h2>
+
+      <SellerGigView gig={gig} />
+
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Thumbnail and gallery</h2>
+          <p className={detail.cardDesc}>
+            Changing files does not change the review status. Only saving the gig itself sends it
+            back for review.
+          </p>
+        </div>
         <ListingFilesControl
           mode="live"
           scope="seller"
@@ -163,13 +234,21 @@ export function GigDetailClient({ id, notice }: { id: number; notice: string | n
           onFailure={fail}
           onSaved={() => void refresh()}
         />
-        <p className={management.fieldHint}>
-          Changing files does not change the review status. Only saving the gig itself sends it
-          back for review.
-        </p>
       </div>
-      <SellerGigView gig={gig} />
-      <StatusTimeline listing={gig} />
+
+      <GigHistory gig={gig} />
     </div>
   );
+}
+
+function headerBadge(status: string): string {
+  return status === "approved"
+    ? detail.bGreen
+    : status === "pending"
+      ? detail.bAmber
+      : status === "rejected"
+        ? detail.bRed
+        : status === "changes_requested"
+          ? detail.bBlue
+          : detail.bGray;
 }
