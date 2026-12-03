@@ -37,7 +37,8 @@ import {
 import { REGISTER_IMAGE_TYPES, REGISTER_MAX_FILES, REGISTER_MAX_FILE_SIZE_MB } from "@/lib/seller-register-api";
 import { useGeographySelection } from "@/lib/use-geography-selection";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
-import shell from "../../seller-shell.module.css";
+import { FormSection, formPageStyles as fp } from "@/app/(admin)/admin/(protected)/_shared/form-page";
+import d from "@/app/(admin)/admin/(protected)/sellers/seller-detail.module.css";
 import { useSeller } from "../seller-context";
 
 const IMAGE_ACCEPT = ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp";
@@ -223,12 +224,9 @@ function ProfileDetails({
   );
 
   return (
-    <form className={styles.card} onSubmit={handleSubmit}>
-      <h2 className={styles.sectionTitle}>Your details</h2>
-      <p className={styles.sectionHint}>Only the fields you change are saved.</p>
-
+    <form onSubmit={handleSubmit}>
       {formError && (
-        <div className={styles.errorSummary} role="alert">
+        <div className={fp.error} role="alert">
           {formError}
           {otherErrors.length > 0 && (
             <ul>
@@ -240,13 +238,13 @@ function ProfileDetails({
         </div>
       )}
       {notice && (
-        <p className={styles.successNote} role="status">
+        <p className={d.notice} role="status">
           {notice}
         </p>
       )}
 
-      <section className={styles.section}>
-        <div className={styles.avatarRow}>
+      <FormSection step={1} title="Basic details" description="Your photo and who you are. Only the fields you change are saved.">
+        <div className={styles.avatarRow} style={{ marginBottom: "1.25rem" }}>
           {me.profile_pic_url && !photo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -283,9 +281,6 @@ function ProfileDetails({
             )}
           </div>
         </div>
-      </section>
-
-      <section className={styles.section}>
         <div className={styles.grid}>
           <Field id="sp-name" label="Full name" required error={err("name")}>
             <input
@@ -296,11 +291,7 @@ function ProfileDetails({
               required
             />
           </Field>
-          <Field
-            id="sp-email"
-            label="Email"
-            note="Your email cannot be changed for now."
-          >
+          <Field id="sp-email" label="Email" note="Your email cannot be changed for now.">
             <div id="sp-email" className={styles.readonlyValue}>
               {me.email}
             </div>
@@ -315,18 +306,11 @@ function ProfileDetails({
             </div>
           </Field>
         </div>
-      </section>
+      </FormSection>
 
-      <section className={styles.section}>
-        <h3 className={styles.sectionTitle}>Address</h3>
-        <div className={styles.grid} style={{ marginTop: "0.75rem" }}>
-          <Field
-            id="sp-present"
-            label="Present address"
-            required
-            full
-            error={err("present_address")}
-          >
+      <FormSection step={2} title="Address" description="Where you live and work from.">
+        <div className={styles.grid}>
+          <Field id="sp-present" label="Present address" required full error={err("present_address")}>
             <textarea
               id="sp-present"
               className={inputClass(Boolean(err("present_address")), styles.textarea)}
@@ -335,13 +319,7 @@ function ProfileDetails({
               required
             />
           </Field>
-          <Field
-            id="sp-permanent"
-            label="Permanent address"
-            required
-            full
-            error={err("permanent_address")}
-          >
+          <Field id="sp-permanent" label="Permanent address" required full error={err("permanent_address")}>
             <textarea
               id="sp-permanent"
               className={inputClass(Boolean(err("permanent_address")), styles.textarea)}
@@ -352,27 +330,14 @@ function ProfileDetails({
           </Field>
           <LocationFields geo={geo} errors={errors} idPrefix="sp" />
         </div>
-      </section>
+      </FormSection>
 
-      <section className={styles.section}>
-        <h3 className={styles.sectionTitle}>Skills and interests</h3>
-        <div className={styles.grid} style={{ marginTop: "0.75rem" }}>
-          <TagsField
-            id="sp-skills"
-            label="Skills"
-            value={skills}
-            onChange={setSkills}
-            error={err("skills")}
-          />
-          <TagsField
-            id="sp-interest"
-            label="Interests"
-            value={interest}
-            onChange={setInterest}
-            error={err("interest")}
-          />
+      <FormSection step={3} title="Skills and background" description="Skills, interests, education and work history.">
+        <div className={styles.grid}>
+          <TagsField id="sp-skills" label="Skills" value={skills} onChange={setSkills} error={err("skills")} />
+          <TagsField id="sp-interest" label="Interests" value={interest} onChange={setInterest} error={err("interest")} />
         </div>
-        <h3 className={styles.sectionTitle} style={{ margin: "1rem 0 0.6rem" }}>
+        <h3 className={d.sectionTitle} style={{ margin: "1.25rem 0 0.6rem" }}>
           Education
         </h3>
         <EducationRows rows={education} onChange={setEducation} />
@@ -381,7 +346,7 @@ function ProfileDetails({
             {err("education")}
           </p>
         )}
-        <h3 className={styles.sectionTitle} style={{ margin: "1rem 0 0.6rem" }}>
+        <h3 className={d.sectionTitle} style={{ margin: "1.25rem 0 0.6rem" }}>
           Experience
         </h3>
         <ExperienceRows rows={experience} onChange={setExperience} />
@@ -390,32 +355,34 @@ function ProfileDetails({
             {err("experience")}
           </p>
         )}
-      </section>
+      </FormSection>
 
-      <section className={styles.section} style={{ borderBottom: "none", marginBottom: 0 }}>
+      <FormSection
+        step={4}
+        title="Business profile"
+        description="Fill in all six fields marked *. Leave them all empty to skip it."
+        optional={!me.business_info}
+      >
         <details
           className={styles.business}
           open={businessOpen}
           onToggle={(event) => setBusinessOpen(event.currentTarget.open)}
         >
           <summary className={styles.businessSummary}>
-            Business profile
+            {me.business_info ? "Business details" : "Add business details"}
             <small>{me.business_info ? "Saved" : "Optional"}</small>
           </summary>
           <div className={styles.businessBody}>
-            <p className={styles.sectionHint}>
-              Fill in all six fields marked *. Leave them all empty to skip it.
-            </p>
             <div className={styles.grid}>
               <BusinessProfileFields errors={errors} defaults={me.business_info} idPrefix="sp-b" />
             </div>
           </div>
         </details>
-      </section>
+      </FormSection>
 
-      <div className={styles.stickyBar}>
-        <span className={styles.fieldNote}>Only changed fields are sent.</span>
-        <button type="submit" className={styles.primaryLink} disabled={saving} style={{ border: "none", cursor: "pointer" }}>
+      <div className={fp.actions}>
+        <span className={fp.actionsNote}>Only changed fields are sent.</span>
+        <button type="submit" className={`${d.btn} ${d.btnPrimary}`} disabled={saving}>
           {saving ? "Saving…" : "Save changes"}
         </button>
       </div>
@@ -500,15 +467,14 @@ function DocumentsCard() {
   const messages = allMessages(errors);
 
   return (
-    <div className={styles.card} style={{ marginTop: "1.25rem" }}>
-      <h2 className={styles.sectionTitle}>Documents</h2>
-      <p className={styles.sectionHint}>
-        JPG, PNG, WEBP or PDF, up to {REGISTER_MAX_FILE_SIZE_MB} MB each, up to {REGISTER_MAX_FILES} files at a time.
-        Keep at least one NID.
-      </p>
+    <FormSection
+      step={5}
+      title="Documents"
+      description={`JPG, PNG, WEBP or PDF, up to ${REGISTER_MAX_FILE_SIZE_MB} MB each, up to ${REGISTER_MAX_FILES} files at a time. Keep at least one NID.`}
+    >
 
       {verified && (
-        <p className={styles.lockNote}>
+        <p className={d.banner}>
           Identity documents are locked after verification. Ask an admin to change them.
         </p>
       )}
@@ -574,7 +540,7 @@ function DocumentsCard() {
       )}
 
       {(docs.rows.length > 0 || removeIds.length > 0) && (
-        <h3 className={styles.sectionTitle} style={{ margin: "0.5rem 0 0.6rem" }}>
+        <h3 className={d.sectionTitle} style={{ margin: "0.75rem 0 0.6rem" }}>
           New documents
         </h3>
       )}
@@ -586,7 +552,7 @@ function DocumentsCard() {
       )}
 
       {messages.length > 0 && (
-        <div className={styles.errorSummary} role="alert" style={{ marginTop: "1rem" }}>
+        <div className={fp.error} role="alert" style={{ marginTop: "1rem" }}>
           <ul style={{ margin: 0 }}>
             {messages.map((message) => (
               <li key={message}>{message}</li>
@@ -595,12 +561,12 @@ function DocumentsCard() {
         </div>
       )}
       {notice && (
-        <p className={styles.successNote} role="status" style={{ marginTop: "1rem" }}>
+        <p className={d.notice} role="status" style={{ marginTop: "1rem" }}>
           {notice}
         </p>
       )}
 
-      <div className={styles.stickyBar} style={{ position: "static" }}>
+      <div className={styles.stickyBar} style={{ position: "static", border: 0, padding: "1rem 0 0", boxShadow: "none" }}>
         <span className={styles.fieldNote}>
           {removeIds.length > 0 && `${removeIds.length} to remove. `}
           {docs.rows.length > 0 && `${docs.rows.length} to add.`}
@@ -614,7 +580,7 @@ function DocumentsCard() {
           {saving ? "Saving…" : "Save documents"}
         </button>
       </div>
-    </div>
+    </FormSection>
   );
 }
 
@@ -647,15 +613,15 @@ function ResubmitCard() {
   }
 
   return (
-    <div id="resubmit" className={styles.card} style={{ marginTop: "1.25rem" }}>
-      <h2 className={styles.sectionTitle}>Resubmit your application</h2>
+    <div id="resubmit">
+    <FormSection
+      step={6}
+      title="Resubmit your application"
+      description="Fix your profile and documents above first, then send the application again. Your account stays inactive until an admin approves it."
+    >
       {me.verification_note && (
-        <p className={styles.errorSummary}>Reason it was rejected: {me.verification_note}</p>
+        <p className={fp.error}>Reason it was rejected: {me.verification_note}</p>
       )}
-      <p className={styles.sectionHint}>
-        Fix your profile and documents above first, then send the application again. Your
-        account stays inactive until an admin approves it.
-      </p>
       <Field id="rs-note" label="Message for the reviewer (optional)" note="Up to 1000 characters.">
         <textarea
           id="rs-note"
@@ -670,18 +636,12 @@ function ResubmitCard() {
           {error}
         </p>
       )}
-      <div className={styles.stickyBar} style={{ position: "static" }}>
-        <span />
-        <button
-          type="button"
-          className={styles.primaryLink}
-          style={{ border: "none", cursor: "pointer" }}
-          disabled={busy}
-          onClick={submit}
-        >
+      <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "1rem" }}>
+        <button type="button" className={`${d.btn} ${d.btnPrimary}`} disabled={busy} onClick={submit}>
           {busy ? "Sending…" : "Resubmit application"}
         </button>
       </div>
+    </FormSection>
     </div>
   );
 }
@@ -710,16 +670,50 @@ export function ProfileClient() {
     };
   }, [reload]);
 
+  const vTone =
+    me.verification_status === "verified" ? d.bGreen : me.verification_status === "rejected" ? d.bRed : d.bAmber;
+  const vLabel =
+    me.verification_status === "verified"
+      ? "Verified"
+      : me.verification_status === "rejected"
+        ? "Rejected"
+        : me.verification_status === "pending"
+          ? "In review"
+          : "Unverified";
+  const aTone = me.status === "active" ? d.bGreen : me.status === "suspended" ? d.bRed : d.bGray;
+  const aLabel = me.status.charAt(0).toUpperCase() + me.status.slice(1);
+
   return (
-    <div>
-      <h1 className={shell.pageTitle}>My profile</h1>
+    <div className={fp.page} style={{ maxWidth: "56rem" }}>
+      <div className={d.header}>
+        <div className={d.avatar}>
+          {me.profile_pic_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={resolveMediaUrl(me.profile_pic_url) ?? undefined} alt="" />
+          ) : (
+            initials(me.name)
+          )}
+        </div>
+        <div className={d.headerMain}>
+          <h1 className={d.name}>My profile</h1>
+          <div className={d.contact}>
+            <span>{me.name}</span>
+            <span>{me.email}</span>
+            <span>{me.phone}</span>
+          </div>
+          <div className={d.badges}>
+            <span className={`${d.badge} ${vTone}`}>{vLabel}</span>
+            <span className={`${d.badge} ${aTone}`}>Account {aLabel.toLowerCase()}</span>
+          </div>
+        </div>
+      </div>
       {locked ? (
-        <p className={shell.pageText} role="status" data-testid="profile-locked">
+        <p className={d.banner} role="status" data-testid="profile-locked">
           Your account is {me.status === "suspended" ? "suspended" : "paused"}, so your profile and
           documents are read-only. An admin has to make it active again.
         </p>
       ) : (
-        <p className={shell.pageText}>
+        <p className={fp.subtitle} style={{ marginBottom: "1.25rem" }}>
           Keep your details and documents up to date. You can edit your profile while your
           application is being reviewed, and after a rejection.
         </p>
