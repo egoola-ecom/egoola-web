@@ -2,11 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Modal } from "@/components/modal";
 import {
-  SellerInput,
   SellerListItem,
-  createSeller,
   SellerStatus,
   deleteSeller,
   listSellers,
@@ -16,7 +13,7 @@ import { apiErrorDetail, isConflict } from "@/lib/api";
 import { AuthError, clearSession } from "@/lib/auth";
 import { resolveMediaUrl } from "@/lib/env";
 import { notifySellerRequestsChanged, useSellerRequestCount } from "@/lib/seller-request-count";
-import { FieldErrors, parseFieldErrors, useManagedList } from "@/lib/use-managed-list";
+import { useManagedList } from "@/lib/use-managed-list";
 import {
   STATUS_LABELS,
   STATUS_SHORT_LABELS,
@@ -26,7 +23,6 @@ import {
   verificationBadgeClass,
 } from "./seller-badges";
 import { SellerFilterBar, useSellerFilters } from "./seller-filters";
-import { SellerForm } from "./seller-form";
 import styles from "../management.module.css";
 
 function formatMoney(value: string): string {
@@ -42,10 +38,6 @@ export function SellersClient() {
   const { items, count, loading, error, offset, setOffset, pageSize, refetch } =
     useManagedList<SellerListItem>(listSellers, f.search, f.filters);
 
-  const [modalMode, setModalMode] = useState<"create" | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   // A refused delete (409: the seller has orders): the server's reason, and the
   // seller it was about, so the admin can deactivate or suspend instead.
@@ -97,26 +89,6 @@ export function SellersClient() {
     }
   }
 
-  async function handleFormSubmit(input: SellerInput) {
-    setSubmitting(true);
-    setFieldErrors({});
-    setFormError(null);
-    try {
-      await createSeller(input);
-      setModalMode(null);
-      refetch();
-      notifySellerRequestsChanged();
-    } catch (err) {
-      if (!handleAuthError(err)) {
-        const { fieldErrors: fe, message } = parseFieldErrors(err);
-        setFieldErrors(fe);
-        setFormError(message);
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
   const totalPages = Math.max(1, Math.ceil(count / pageSize));
   const currentPage = Math.floor(offset / pageSize) + 1;
 
@@ -148,11 +120,7 @@ export function SellersClient() {
             <button
               type="button"
               className={styles.addButton}
-              onClick={() => {
-                setFieldErrors({});
-                setFormError(null);
-                setModalMode("create");
-              }}
+              onClick={() => router.push("/admin/sellers/new")}
             >
               + Add Seller
             </button>
@@ -304,18 +272,6 @@ export function SellersClient() {
         </div>
       </div>
 
-      {modalMode && (
-        <Modal title="Add Seller" onClose={() => setModalMode(null)}>
-          <SellerForm
-            mode="create"
-            fieldErrors={fieldErrors}
-            formError={formError}
-            submitting={submitting}
-            onCancel={() => setModalMode(null)}
-            onSubmit={handleFormSubmit}
-          />
-        </Modal>
-      )}
     </div>
   );
 }
