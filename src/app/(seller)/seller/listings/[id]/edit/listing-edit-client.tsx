@@ -16,7 +16,8 @@ import {
 } from "@/lib/seller-listing-api";
 import { ListingFilesControl } from "@/components/listing-files-control";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
-import shell from "../../../../seller-shell.module.css";
+import detail from "@/app/(admin)/admin/(protected)/sellers/seller-detail.module.css";
+import { FormPage, formPageStyles as fp } from "@/app/(admin)/admin/(protected)/_shared/form-page";
 import { sellerChanges, toSellerInput } from "../../listing-payload";
 import { SellerStatusChip, needsFixing, useListingFailure } from "../../listing-status";
 
@@ -104,11 +105,11 @@ export function ListingEditClient({
 
   if (loadError || !listing) {
     return (
-      <div>
-        <Link href="/seller/listings" className={management.backLink}>
+      <div className={detail.page}>
+        <Link href="/seller/listings" className={detail.back}>
           ← Back to my listings
         </Link>
-        <p className={management.errorBanner}>{loadError ?? "Listing not found."}</p>
+        <p className={detail.error}>{loadError ?? "Listing not found."}</p>
       </div>
     );
   }
@@ -116,17 +117,18 @@ export function ListingEditClient({
   const resubmits = needsFixing(listing.status);
 
   return (
-    <div>
-      <Link href={`/seller/listings/${id}`} className={management.backLink}>
-        ← Back to listing
-      </Link>
-      <h1 className={shell.pageTitle}>Edit listing</h1>
-      <p className={shell.pageText}>
-        {listing.title} <SellerStatusChip status={listing.status} />
-      </p>
-
+    <FormPage
+      title="Edit listing"
+      subtitle={
+        <>
+          {listing.title} <SellerStatusChip status={listing.status} />
+        </>
+      }
+      backLabel="Back to listing"
+      onBack={() => router.push(`/seller/listings/${id}`)}
+    >
       {resubmits && (
-        <div className={management.errorBanner} role="status">
+        <div className={detail.error} role="status">
           <strong>
             {listing.status === "rejected"
               ? "An admin rejected this listing."
@@ -139,14 +141,20 @@ export function ListingEditClient({
         </div>
       )}
       {listing.status === "approved" && (
-        <p className={management.secondaryText} style={{ marginBottom: "0.75rem" }}>
-          This listing is approved. Your changes are saved right away.
-        </p>
+        <p className={detail.notice}>This listing is approved. Your changes are saved right away.</p>
       )}
-      {notice && <p className={management.noticeBanner}>{notice}</p>}
+      {notice && <p className={detail.notice}>{notice}</p>}
 
-      <div className={management.detailCard} style={{ marginBottom: "1rem" }}>
-        <h2 className={management.detailCardTitle}>Files</h2>
+      <section className={fp.card}>
+        <div className={fp.cardHead}>
+          <div>
+            <h2 className={fp.cardTitle}>Files</h2>
+            <p className={fp.cardDesc}>
+              Saved on their own and do not change the review status. Only saving the form below
+              sends a rejected listing back for review.
+            </p>
+          </div>
+        </div>
         <ListingFilesControl
           mode="live"
           scope="seller"
@@ -169,25 +177,19 @@ export function ListingEditClient({
             )
           }
         />
-        <p className={management.fieldHint}>
-          Files are saved on their own and do not change the review status. Only saving the form
-          below sends a rejected listing back for review.
-        </p>
-      </div>
+      </section>
 
-      <div className={management.detailCard}>
-        <ListingForm
-          key={listing.updated_at}
-          mode="edit"
-          variant="seller"
-          initial={listing}
-          fieldErrors={fieldErrors}
-          formError={formError}
-          submitting={submitting}
-          onCancel={() => router.push(`/seller/listings/${id}`)}
-          onSubmit={handleSubmit}
-        />
-      </div>
-    </div>
+      <ListingForm
+        key={listing.updated_at}
+        mode="edit"
+        variant="seller"
+        initial={listing}
+        fieldErrors={fieldErrors}
+        formError={formError}
+        submitting={submitting}
+        onCancel={() => router.push(`/seller/listings/${id}`)}
+        onSubmit={handleSubmit}
+      />
+    </FormPage>
   );
 }

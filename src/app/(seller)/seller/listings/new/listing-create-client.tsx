@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import management from "@/app/(admin)/admin/(protected)/management.module.css";
+import { FormPage } from "@/app/(admin)/admin/(protected)/_shared/form-page";
 import {
   ListingForm,
   ListingFormValues,
@@ -12,7 +11,6 @@ import { createSellerListing } from "@/lib/seller-listing-api";
 import { ApiError } from "@/lib/api";
 import { addFiles, filesErrorReason } from "@/lib/listing-files-api";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
-import shell from "../../../seller-shell.module.css";
 import { toSellerInput } from "../listing-payload";
 import { useListingFailure } from "../listing-status";
 
@@ -62,26 +60,21 @@ export function ListingCreateClient() {
   }
 
   return (
-    <div>
-      <Link href="/seller/listings" className={management.backLink}>
-        ← Back to my listings
-      </Link>
-      <h1 className={shell.pageTitle}>Create listing</h1>
-      <p className={shell.pageText}>
-        Add a product. An admin checks every new listing before buyers see it.
-      </p>
-
-      <div className={management.detailCard}>
-        <ListingForm
-          mode="create"
-          variant="seller"
-          fieldErrors={fieldErrors}
-          formError={formError}
-          submitting={submitting}
-          onCancel={() => router.push("/seller/listings")}
-          onSubmit={handleSubmit}
-        />
-      </div>
-    </div>
+    <FormPage
+      title="Create listing"
+      subtitle="Add a product. An admin checks every new listing before buyers see it."
+      backLabel="Back to my listings"
+      onBack={() => router.push("/seller/listings")}
+    >
+      <ListingForm
+        mode="create"
+        variant="seller"
+        fieldErrors={fieldErrors}
+        formError={formError}
+        submitting={submitting}
+        onCancel={() => router.push("/seller/listings")}
+        onSubmit={handleSubmit}
+      />
+    </FormPage>
   );
 }
