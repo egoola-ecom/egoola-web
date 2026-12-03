@@ -3,19 +3,20 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import management from "@/app/(admin)/admin/(protected)/management.module.css";
-import { ReadonlyField } from "@/app/(admin)/admin/(protected)/_shared/readonly-field";
-import { formatDateTime } from "@/app/(admin)/admin/(protected)/catalog/listings/listing-utils";
+import detail from "@/app/(admin)/admin/(protected)/sellers/seller-detail.module.css";
+import { Item } from "@/app/(admin)/admin/(protected)/_shared/detail-parts";
+import { formatAmount, formatDateTime } from "@/app/(admin)/admin/(protected)/catalog/listings/listing-utils";
 import {
-  bidStatusBadgeClass,
   bidStatusLabel,
-  jobStatusBadgeClass,
+  bidTone,
   jobStatusLabel,
+  jobTone,
 } from "@/app/(admin)/admin/(protected)/jobs/job-utils";
 import { Modal } from "@/components/modal";
 import { describeLoadError } from "@/lib/load-error";
 import { SellerBidDetail, cancelMyBid, getMyBid, hiredTierId } from "@/lib/seller-job-api";
 import { parseFieldErrors } from "@/lib/use-managed-list";
-import shell from "../../../seller-shell.module.css";
+import styles from "../../jobs/jobs.module.css";
 import { useListingFailure } from "../../listings/listing-status";
 import { useSeller } from "../../seller-context";
 import { BidTierTable } from "../bid-tier-table";
@@ -102,48 +103,58 @@ export function MyBidDetailClient({ id, notice }: { id: number; notice: string |
   if (loading) return <p className={management.stateRow}>Loading…</p>;
   if (loadError || !bid) {
     return (
-      <div>
-        <Link href="/seller/bids" className={management.backLink}>
+      <div className={detail.page}>
+        <Link href="/seller/bids" className={detail.back}>
           ← Back to my bids
         </Link>
-        <p className={management.errorBanner}>{loadError ?? "Bid not found."}</p>
+        <p className={detail.error}>{loadError ?? "Bid not found."}</p>
       </div>
     );
   }
 
   const pending = bid.status === "pending";
   const text = standing(bid);
+  const quote =
+    bid.price_tiers.length === 1
+      ? formatAmount(bid.price_tiers[0].total_price)
+      : `${bid.price_tiers.length} options`;
 
   return (
-    <div>
-      <Link href="/seller/bids" className={management.backLink}>
+    <div className={detail.page}>
+      <Link href="/seller/bids" className={detail.back}>
         ← Back to my bids
       </Link>
 
-      <div className={management.detailHeader}>
-        <div className={management.detailHeaderInfo}>
-          <h1 className={shell.pageTitle}>Bid #{bid.id}</h1>
-          <p className={management.subtitle}>
-            on <Link href={`/seller/jobs/${bid.job.id}`}>{bid.job.title}</Link>
-          </p>
-          <div className={management.detailBadgeRow}>
-            <span className={`${management.badge} ${bidStatusBadgeClass(bid.status)}`}>
-              {bidStatusLabel(bid.status)}
+      <header className={detail.header}>
+        <span className={detail.avatar} style={{ borderRadius: 16 }}>
+          #
+        </span>
+        <div className={detail.headerMain}>
+          <h1 className={detail.name}>Bid #{bid.id}</h1>
+          <div className={detail.contact}>
+            <span>
+              on{" "}
+              <Link href={`/seller/jobs/${bid.job.id}`} className={detail.docLink}>
+                {bid.job.title}
+              </Link>
             </span>
-            <span className={`${management.badge} ${jobStatusBadgeClass(bid.job.status)}`}>
+          </div>
+          <div className={detail.badges}>
+            <span className={`${detail.badge} ${bidTone(bid.status)}`}>{bidStatusLabel(bid.status)}</span>
+            <span className={`${detail.badge} ${jobTone(bid.job.status)}`}>
               Job: {jobStatusLabel(bid.job.status)}
             </span>
           </div>
         </div>
-        <div className={management.rowActions}>
+        <div className={detail.headerActions}>
           {pending && (
             <>
-              <Link href={`/seller/bids/${id}/edit`} className={management.actionButton}>
+              <Link href={`/seller/bids/${id}/edit`} className={`${detail.btn} ${detail.btnPrimary}`}>
                 Edit bid
               </Link>
               <button
                 type="button"
-                className={`${management.actionButton} ${management.actionButtonDanger}`}
+                className={`${detail.btn} ${detail.btnOutlineDanger}`}
                 onClick={() => {
                   setDialogError(null);
                   setConfirming(true);
@@ -155,66 +166,96 @@ export function MyBidDetailClient({ id, notice }: { id: number; notice: string |
           )}
           {(bid.status === "cancelled" || bid.status === "rejected") &&
             bid.job.status === "open_for_bidding" && (
-              <Link href={`/seller/jobs/${bid.job.id}`} className={management.actionButton}>
+              <Link href={`/seller/jobs/${bid.job.id}`} className={`${detail.btn} ${detail.btnPrimary}`}>
                 Open the job to bid again
               </Link>
             )}
         </div>
-      </div>
+      </header>
 
       {notice && NOTICES[notice] && (
-        <p className={management.noticeBanner} role="status">
+        <p className={detail.notice} role="status">
           {NOTICES[notice]}
         </p>
       )}
       {text && (
-        <p className={management.noticeBanner} role="status">
+        <p className={detail.notice} role="status">
           {text}
         </p>
       )}
 
-      <div className={management.detailCard}>
-        <h2 className={management.detailCardTitle}>Bid</h2>
-        <div className={management.formGrid}>
-          <div className={management.formGridFull}>
-            <ReadonlyField label="Your message" value={bid.description ?? "—"} />
-          </div>
-          <ReadonlyField label="Proposed start" value={bid.proposed_start ? formatDateTime(bid.proposed_start) : "—"} />
-          <ReadonlyField label="Proposed end" value={bid.proposed_end ? formatDateTime(bid.proposed_end) : "—"} />
-          <ReadonlyField label="Actual start" value={bid.actual_start_date ? formatDateTime(bid.actual_start_date) : "—"} />
-          <ReadonlyField label="Actual end" value={bid.actual_end_date ? formatDateTime(bid.actual_end_date) : "—"} />
-          <ReadonlyField label="Placed" value={formatDateTime(bid.created_at)} />
-          <ReadonlyField label="Last changed" value={formatDateTime(bid.updated_at)} />
-          {bid.note && (
-            <div className={management.formGridFull}>
-              <ReadonlyField label="Note" value={bid.note} />
-            </div>
-          )}
+      <div className={detail.stats}>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Your quote</p>
+          <p className={detail.statValue}>{quote}</p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Proposed start</p>
+          <p className={detail.statValue}>{bid.proposed_start ? new Date(bid.proposed_start).toLocaleDateString() : "—"}</p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Placed</p>
+          <p className={detail.statValue}>{new Date(bid.created_at).toLocaleDateString()}</p>
         </div>
       </div>
 
-      <div className={management.detailCard}>
-        <h2 className={management.detailCardTitle}>Price options</h2>
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Bid details</h2>
+          <p className={detail.cardDesc}>
+            <Link href={`/seller/jobs/${bid.job.id}`} className={detail.docLink}>
+              Open the job
+            </Link>
+          </p>
+        </div>
+        <dl className={detail.grid}>
+          <Item label="Your message" wide>
+            {bid.description ? <span style={{ whiteSpace: "pre-line", fontWeight: 400 }}>{bid.description}</span> : ""}
+          </Item>
+          {bid.note && (
+            <Item label="Note" wide>
+              {bid.note}
+            </Item>
+          )}
+        </dl>
+        <div className={detail.section}>
+          <h3 className={detail.sectionTitle}>Schedule</h3>
+          <dl className={detail.grid}>
+            <Item label="Proposed start">{bid.proposed_start ? formatDateTime(bid.proposed_start) : ""}</Item>
+            <Item label="Proposed end">{bid.proposed_end ? formatDateTime(bid.proposed_end) : ""}</Item>
+            <Item label="Actual start">{bid.actual_start_date ? formatDateTime(bid.actual_start_date) : ""}</Item>
+            <Item label="Actual end">{bid.actual_end_date ? formatDateTime(bid.actual_end_date) : ""}</Item>
+            <Item label="Placed">{formatDateTime(bid.created_at)}</Item>
+            <Item label="Last changed">{formatDateTime(bid.updated_at)}</Item>
+          </dl>
+        </div>
+      </div>
+
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Price options</h2>
+          <p className={detail.cardDesc}>What you quoted. The buyer picks one when hiring you.</p>
+        </div>
         <BidTierTable tiers={bid.price_tiers} hiredId={hiredTierId(bid)} />
       </div>
 
       {confirming && (
         <Modal title="Cancel this bid" onClose={() => !busy && setConfirming(false)}>
           <form onSubmit={cancelBid}>
-            <p className={management.fieldHint}>
+            <p className={styles.dialogText}>
               The bid is withdrawn. You can place a new bid on this job afterwards if it is still open.
             </p>
-            {dialogError && <p className={management.fieldError}>{dialogError}</p>}
-            <div className={management.formActions}>
+            {dialogError && <p className={styles.dialogError}>{dialogError}</p>}
+            <div className={styles.dialogActions}>
               <button
                 type="button"
-                className={management.cancelButton}
+                className={detail.btn}
                 onClick={() => setConfirming(false)}
                 disabled={busy}
               >
                 Keep bid
               </button>
-              <button type="submit" className={management.dangerButton} disabled={busy}>
+              <button type="submit" className={`${detail.btn} ${detail.btnDanger}`} disabled={busy}>
                 {busy ? "Cancelling…" : "Cancel bid"}
               </button>
             </div>

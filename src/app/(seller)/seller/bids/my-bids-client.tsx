@@ -2,20 +2,20 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import management from "@/app/(admin)/admin/(protected)/management.module.css";
+import detail from "@/app/(admin)/admin/(protected)/sellers/seller-detail.module.css";
 import { formatDateTime } from "@/app/(admin)/admin/(protected)/catalog/listings/listing-utils";
 import {
   BID_STATUS_OPTIONS,
-  bidStatusBadgeClass,
   bidStatusLabel,
+  bidTone,
   jobStatusLabel,
   tierText,
 } from "@/app/(admin)/admin/(protected)/jobs/job-utils";
 import { SellerBid, listMyBids } from "@/lib/seller-job-api";
 import { useCursorList } from "@/lib/use-cursor-list";
-import shell from "../../seller-shell.module.css";
 import { useListingFailure } from "../listings/listing-status";
 import { LoadMore } from "../jobs/load-more";
+import styles from "../jobs/jobs.module.css";
 
 const SORT_OPTIONS = [
   { value: "-created_at", label: "Newest first" },
@@ -39,50 +39,44 @@ export function MyBidsClient() {
   );
 
   return (
-    <div>
-      <div className={management.pageHeading}>
-        <div>
-          <h1 className={shell.pageTitle}>My bids</h1>
-          <p className={shell.pageText} style={{ marginBottom: 0 }}>
-            Every bid you have placed, whether it won or not.
-          </p>
-        </div>
+    <div className={styles.page}>
+      <div className={styles.head}>
+        <h1 className={styles.title}>My bids</h1>
+        <p className={styles.sub}>Every bid you have placed, whether it won or not.</p>
       </div>
 
-      <div className={management.toolbar}>
-        <div className={management.toolbarLeft}>
-          <select
-            className={management.filterSelect}
-            aria-label="Filter by status"
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="">All statuses</option>
-            {BID_STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-          <select
-            className={management.filterSelect}
-            aria-label="Sort bids"
-            value={ordering}
-            onChange={(event) => setOrdering(event.target.value)}
-          >
-            {SORT_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className={styles.filters}>
+        <select
+          className={styles.control}
+          aria-label="Filter by status"
+          value={status}
+          onChange={(event) => setStatus(event.target.value)}
+        >
+          <option value="">All statuses</option>
+          {BID_STATUS_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        <select
+          className={styles.control}
+          aria-label="Sort bids"
+          value={ordering}
+          onChange={(event) => setOrdering(event.target.value)}
+        >
+          {SORT_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
       </div>
 
-      {error && <p className={management.errorBanner}>{error}</p>}
+      {error && <p className={detail.error}>{error}</p>}
 
-      <div className={management.tableWrap}>
-        <table className={management.table}>
+      <div className={detail.tableWrap}>
+        <table className={detail.table}>
           <thead>
             <tr>
               <th>Job</th>
@@ -95,18 +89,22 @@ export function MyBidsClient() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={5} className={management.stateRow}>
+                <td colSpan={5} className={detail.empty}>
                   Loading…
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={5} className={management.stateRow}>
+                <td colSpan={5} className={detail.empty}>
                   {status ? (
                     "No bids with this status."
                   ) : (
                     <>
-                      You have not placed a bid yet. <Link href="/seller/jobs">Browse the job board</Link>.
+                      You have not placed a bid yet.{" "}
+                      <Link href="/seller/jobs" className={styles.link}>
+                        Browse the job board
+                      </Link>
+                      .
                     </>
                   )}
                 </td>
@@ -115,26 +113,22 @@ export function MyBidsClient() {
               items.map((bid) => (
                 <tr key={bid.id}>
                   <td>
-                    <Link href={`/seller/jobs/${bid.job.id}`} className={management.primaryText}>
+                    <Link href={`/seller/jobs/${bid.job.id}`} className={styles.rowTitle}>
                       {bid.job.title}
                     </Link>
-                    <div className={management.secondaryText}>Job: {jobStatusLabel(bid.job.status)}</div>
+                    <div className={styles.rowMeta}>Job: {jobStatusLabel(bid.job.status)}</div>
                   </td>
                   <td>
-                    <span className={`${management.badge} ${bidStatusBadgeClass(bid.status)}`}>
-                      {bidStatusLabel(bid.status)}
-                    </span>
+                    <span className={`${detail.badge} ${bidTone(bid.status)}`}>{bidStatusLabel(bid.status)}</span>
                   </td>
-                  <td className={management.secondaryText}>
+                  <td className={styles.money}>
                     {bid.price_tiers.map((t) => tierText(t.price, t.price_type)).join(" · ")}
                   </td>
-                  <td className={management.secondaryText}>{formatDateTime(bid.created_at)}</td>
+                  <td>{formatDateTime(bid.created_at)}</td>
                   <td>
-                    <div className={management.rowActions}>
-                      <Link href={`/seller/bids/${bid.id}`} className={management.actionButton}>
-                        View Details
-                      </Link>
-                    </div>
+                    <Link href={`/seller/bids/${bid.id}`} className={detail.btn}>
+                      View
+                    </Link>
                   </td>
                 </tr>
               ))
