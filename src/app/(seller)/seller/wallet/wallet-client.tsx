@@ -2,8 +2,24 @@
 
 import { useEffect, useState } from "react";
 import management from "@/app/(admin)/admin/(protected)/management.module.css";
-import { getMyRate, getMyWallet, listMyCommissionEvents, MyRate, MyWallet } from "@/lib/seller-commission-api";
+import {
+  createMyPayoutRequest,
+  getMyRate,
+  getMyWallet,
+  listMyCommissionEvents,
+  listMyPayoutRequests,
+  MyPayoutRequest,
+  MyRate,
+  MyWallet,
+} from "@/lib/seller-commission-api";
 import { useCursorList } from "@/lib/use-cursor-list";
+import styles from "./wallet.module.css";
+
+const STATUS_LABEL: Record<MyPayoutRequest["status"], string> = {
+  pending: "Pending",
+  approved: "Approved",
+  rejected: "Rejected",
+};
 
 function money(v: string) {
   return Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -17,7 +33,15 @@ export function WalletClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [showRequestForm, setShowRequestForm] = useState(false);
+  const [requestAmount, setRequestAmount] = useState("");
+  const [requestNotes, setRequestNotes] = useState("");
+  const [requestFile, setRequestFile] = useState<File | null>(null);
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const load = () => {
+    setLoading(true);
     Promise.all([getMyWallet(), getMyRate()])
       .then(([w, r]) => {
         setWallet(w);
@@ -25,11 +49,41 @@ export function WalletClient() {
       })
       .catch(() => setError("Couldn't load your wallet."))
       .finally(() => setLoading(false));
-  }, []);
+  };
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(load, []);
 
   const { items, loading: eventsLoading, loadingMore, error: eventsError, hasMore, loadMore } = useCursorList(
     listMyCommissionEvents, "", {},
   );
+
+  const {
+    items: requests, loading: requestsLoading, hasMore: requestsHasMore,
+    loadMore: loadMoreRequests, refetch: refetchRequests,
+  } = useCursorList(listMyPayoutRequests, "", {});
+
+  async function submitRequest() {
+    setRequestError(null);
+    if (!requestAmount || Number(requestAmount) <= 0) {
+      setRequestError("Enter an amount.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await createMyPayoutRequest({ amount: requestAmount, notes: requestNotes || undefined, attachment: requestFile });
+      setShowRequestForm(false);
+      setRequestAmount("");
+      setRequestNotes("");
+      setRequestFile(null);
+      refetchRequests();
+      load();
+    } catch {
+      setRequestError("Couldn't submit the request. Check the amount and try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   if (loading) return <p className={management.stateRow}>Loading…</p>;
   if (error || !wallet) return <p className={management.errorBanner}>{error ?? "Something went wrong."}</p>;
@@ -43,45 +97,145 @@ export function WalletClient() {
         </div>
       </div>
 
-      <div className={management.tableWrap} style={{ padding: "1.25rem", marginBottom: "1rem" }}>
-        <div className={management.formGrid}>
-          <div className={management.field}>
-            <label className={management.label}>Due to platform (COD commission owed)</label>
-            <p className={management.primaryText}>{money(wallet.due_to_platform)}</p>
+      <div className={styles.tiles}>
+        <div className={`${styles.tile} ${styles.tileWarn}`}>
+          <p className={styles.tileLabel}>Due to platform</p>
+          <p className={styles.tileValue}>{money(wallet.due_to_platform)}</p>
+          <p className={styles.tileHint}>COD commission you owe</p>
+        </div>
+        <div className={styles.tile}>
+          <p className={styles.tileLabel}>Owed to you</p>
+          <p className={styles.tileValue}>{money(wallet.platform_due)}</p>
+          <p className={styles.tileHint}>What the platform owes you</p>
+          {Number(wallet.platform_due) > 0 && (
+            <button
+              type="button"
+              className={management.actionButton}
+              style={{ marginTop: "0.6rem" }}
+              onClick={() => setShowRequestForm((v) => !v)}
+            >
+              Request payout
+            </button>
+          )}
+        </div>
+        <div className={styles.tile}>
+          <p className={styles.tileLabel}>Total earning</p>
+          <p className={styles.tileValue}>{money(wallet.total_earning)}</p>
+        </div>
+        <div className={styles.tile}>
+          <p className={styles.tileLabel}>Total platform commission</p>
+          <p className={styles.tileValue}>{money(wallet.total_platform_commission)}</p>
+        </div>
+      </div>
+      {(wallet.last_settled_at || wallet.last_paid_out_at) && (
+        <p className={styles.note}>
+          {wallet.last_settled_at && <>Last settled {new Date(wallet.last_settled_at).toLocaleString()}. </>}
+          {wallet.last_paid_out_at && <>Last paid out {new Date(wallet.last_paid_out_at).toLocaleString()}.</>}
+        </p>
+      )}
+
+      {showRequestForm && (
+        <div className={styles.card}>
+          <h3 className={styles.cardTitle}>Request a payout</h3>
+          {requestError && <p className={management.errorBanner}>{requestError}</p>}
+          <div className={management.formGrid}>
+            <div className={management.field}>
+              <label className={management.label}>Amount</label>
+              <input
+                className={management.input}
+                type="number"
+                min="0.01"
+                step="0.01"
+                max={wallet.platform_due}
+                value={requestAmount}
+                onChange={(e) => setRequestAmount(e.target.value)}
+                placeholder={`Up to ${money(wallet.platform_due)}`}
+              />
+            </div>
+            <div className={management.field}>
+              <label className={management.label}>Attachment (optional)</label>
+              <input
+                className={management.input}
+                type="file"
+                onChange={(e) => setRequestFile(e.target.files?.[0] ?? null)}
+              />
+            </div>
+            <div className={`${management.field} ${management.formGridFull}`}>
+              <label className={management.label}>Notes (optional)</label>
+              <input
+                className={management.input}
+                value={requestNotes}
+                onChange={(e) => setRequestNotes(e.target.value)}
+                placeholder="e.g. your bank account details"
+              />
+            </div>
           </div>
-          <div className={management.field}>
-            <label className={management.label}>Owed to you by the platform</label>
-            <p className={management.primaryText}>{money(wallet.platform_due)}</p>
-          </div>
-          <div className={management.field}>
-            <label className={management.label}>Total earning</label>
-            <p className={management.secondaryText}>{money(wallet.total_earning)}</p>
-          </div>
-          <div className={management.field}>
-            <label className={management.label}>Total platform commission</label>
-            <p className={management.secondaryText}>{money(wallet.total_platform_commission)}</p>
+          <div style={{ display: "flex", gap: "0.6rem", marginTop: "0.8rem" }}>
+            <button type="button" className={management.submitButton} disabled={submitting} onClick={submitRequest}>
+              {submitting ? "Submitting…" : "Submit request"}
+            </button>
+            <button type="button" className={management.cancelButton} disabled={submitting} onClick={() => setShowRequestForm(false)}>
+              Cancel
+            </button>
           </div>
         </div>
-        {wallet.last_settled_at && (
-          <p className={management.secondaryText}>Last settled {new Date(wallet.last_settled_at).toLocaleString()}</p>
-        )}
-        {wallet.last_paid_out_at && (
-          <p className={management.secondaryText}>Last paid out {new Date(wallet.last_paid_out_at).toLocaleString()}</p>
-        )}
-      </div>
+      )}
 
-      <div className={management.tableWrap} style={{ padding: "1.25rem", marginBottom: "1rem" }}>
-        <h3 className={management.primaryText} style={{ marginBottom: "0.5rem" }}>Your commission rate</h3>
+      {requests.length > 0 && (
+        <div className={styles.card}>
+          <h3 className={styles.cardTitle}>Your payout requests</h3>
+          {requestsLoading ? (
+            <p className={management.stateRow}>Loading…</p>
+          ) : (
+            <div className={management.tableWrap}>
+              <table className={management.table}>
+                <thead>
+                  <tr>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Notes</th>
+                    <th>Requested</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {requests.map((r) => (
+                    <tr key={r.id}>
+                      <td>{money(r.amount)}</td>
+                      <td>{STATUS_LABEL[r.status]}</td>
+                      <td>{r.status === "rejected" ? r.decision_note || "—" : r.notes || "—"}</td>
+                      <td>{new Date(r.created_at).toLocaleDateString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {requestsHasMore && (
+            <button type="button" className={management.pageButton} disabled={requestsLoading} onClick={loadMoreRequests}>
+              Load more
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className={styles.card}>
+        <h3 className={styles.cardTitle}>Your commission rate</h3>
         {rates.map((r) => (
-          <p key={r.catalog_type} className={management.secondaryText}>
-            {CATALOG_LABEL[r.catalog_type] ?? r.catalog_type}: {r.rate_value}
-            {r.rate_type === "percentage" ? "%" : ""} {r.cap_amount ? `(cap ${money(r.cap_amount)})` : ""}
-            {" "}— {r.source === "seller" ? "your own rate" : "platform default"}
-          </p>
+          <div key={r.catalog_type} className={styles.rate}>
+            <span className={styles.rateName}>{CATALOG_LABEL[r.catalog_type] ?? r.catalog_type}</span>
+            <strong>
+              {r.rate_value}
+              {r.rate_type === "percentage" ? "%" : ""}
+            </strong>
+            {r.cap_amount && <span>(cap {money(r.cap_amount)})</span>}
+            <span className={`${styles.rateTag} ${r.source === "seller" ? styles.rateTagOwn : ""}`}>
+              {r.source === "seller" ? "Your own rate" : "Platform default"}
+            </span>
+          </div>
         ))}
       </div>
 
-      <h3 className={management.primaryText} style={{ marginBottom: "0.5rem" }}>Ledger</h3>
+      <h3 className={styles.sectionTitle}>Ledger</h3>
       {eventsError && <p className={management.errorBanner}>{eventsError}</p>}
       {eventsLoading ? (
         <p className={management.stateRow}>Loading…</p>
