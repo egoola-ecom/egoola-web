@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import management from "@/app/(admin)/admin/(protected)/management.module.css";
+import detail from "@/app/(admin)/admin/(protected)/sellers/seller-detail.module.css";
 import { SellerJobCard, listMyJobs } from "@/lib/seller-job-api";
 import { useCursorList } from "@/lib/use-cursor-list";
-import shell from "../../../seller-shell.module.css";
 import { useListingFailure } from "../../listings/listing-status";
 import { JobTable } from "../job-card";
 import { LoadMore } from "../load-more";
+import styles from "../jobs.module.css";
 
 /** "My jobs": every job the seller has bid on, with a switch to only the ones
  * won (the seller's own bid is accepted or completed). */
@@ -24,36 +24,36 @@ export function MyJobsClient({ initialWon }: { initialWon: boolean }) {
   );
 
   return (
-    <div>
-      <div className={management.pageHeading}>
-        <div>
-          <h1 className={shell.pageTitle}>My jobs</h1>
-          <p className={shell.pageText} style={{ marginBottom: 0 }}>
-            Jobs you have bid on. Switch to Won to see only the ones a buyer hired you for.
-          </p>
+    <div className={styles.page}>
+      <div className={styles.head}>
+        <h1 className={styles.title}>My jobs</h1>
+        <p className={styles.sub}>
+          Jobs you have bid on. Switch to Won to see only the ones a buyer hired you for.
+        </p>
+      </div>
+
+      <div className={styles.filters} role="group" aria-label="Which jobs">
+        <div className={detail.segmented}>
+          <button
+            type="button"
+            className={`${detail.segment} ${detail.segGreen}`}
+            aria-pressed={!won}
+            onClick={() => setWon(false)}
+          >
+            All I bid on
+          </button>
+          <button
+            type="button"
+            className={`${detail.segment} ${detail.segGreen}`}
+            aria-pressed={won}
+            onClick={() => setWon(true)}
+          >
+            Won
+          </button>
         </div>
       </div>
 
-      <div className={shell.segment} role="group" aria-label="Which jobs">
-        <button
-          type="button"
-          className={`${shell.segmentButton} ${!won ? shell.segmentButtonActive : ""}`}
-          aria-pressed={!won}
-          onClick={() => setWon(false)}
-        >
-          All I bid on
-        </button>
-        <button
-          type="button"
-          className={`${shell.segmentButton} ${won ? shell.segmentButtonActive : ""}`}
-          aria-pressed={won}
-          onClick={() => setWon(true)}
-        >
-          Won
-        </button>
-      </div>
-
-      {error && <p className={management.errorBanner}>{error}</p>}
+      {error && <p className={detail.error}>{error}</p>}
 
       <JobTable
         jobs={items}

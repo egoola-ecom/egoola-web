@@ -1,4 +1,5 @@
-import management from "@/app/(admin)/admin/(protected)/management.module.css";
+import detail from "@/app/(admin)/admin/(protected)/sellers/seller-detail.module.css";
+import styles from "./jobs.module.css";
 
 /** The footer of a cursor-paged list: there is no page count, only "more". */
 export function LoadMore({
@@ -14,18 +15,11 @@ export function LoadMore({
 }) {
   if (!hasMore) return null;
   return (
-    <div className={management.pagination}>
-      <span className={management.pageInfo}>{shown} shown</span>
-      <div className={management.pageButtons}>
-        <button
-          type="button"
-          className={management.pageButton}
-          onClick={onLoadMore}
-          disabled={loadingMore}
-        >
-          {loadingMore ? "Loading…" : "Load more"}
-        </button>
-      </div>
+    <div className={styles.loadMore}>
+      <span>{shown} shown</span>
+      <button type="button" className={detail.btn} onClick={onLoadMore} disabled={loadingMore}>
+        {loadingMore ? "Loading…" : "Load more"}
+      </button>
     </div>
   );
 }

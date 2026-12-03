@@ -1,12 +1,9 @@
 import Link from "next/link";
 import type { SellerJobCard } from "@/lib/seller-job-api";
-import management from "@/app/(admin)/admin/(protected)/management.module.css";
+import detail from "@/app/(admin)/admin/(protected)/sellers/seller-detail.module.css";
 import { formatDateTime } from "@/app/(admin)/admin/(protected)/catalog/listings/listing-utils";
-import {
-  jobStatusBadgeClass,
-  jobStatusLabel,
-  tierText,
-} from "@/app/(admin)/admin/(protected)/jobs/job-utils";
+import { jobStatusLabel, jobTone, tierText } from "@/app/(admin)/admin/(protected)/jobs/job-utils";
+import styles from "./jobs.module.css";
 
 /** One row of the job board or of "My jobs": the title, the budget, how soon
  * it must be done, how many bids it has and how many of them are the seller's
@@ -25,8 +22,8 @@ export function JobTable({
 }) {
   const cols = showStatus ? 6 : 5;
   return (
-    <div className={management.tableWrap}>
-      <table className={management.table}>
+    <div className={detail.tableWrap}>
+      <table className={detail.table}>
         <thead>
           <tr>
             <th>Job</th>
@@ -40,13 +37,13 @@ export function JobTable({
         <tbody>
           {loading ? (
             <tr>
-              <td colSpan={cols} className={management.stateRow}>
+              <td colSpan={cols} className={detail.empty}>
                 Loading…
               </td>
             </tr>
           ) : jobs.length === 0 ? (
             <tr>
-              <td colSpan={cols} className={management.stateRow}>
+              <td colSpan={cols} className={detail.empty}>
                 {emptyText}
               </td>
             </tr>
@@ -54,55 +51,48 @@ export function JobTable({
             jobs.map((job) => (
               <tr key={job.id}>
                 <td>
-                  <Link href={`/seller/jobs/${job.id}`} className={management.primaryText}>
+                  <Link href={`/seller/jobs/${job.id}`} className={styles.rowTitle}>
                     {job.title}
                   </Link>
-                  {job.title_bn && <div className={management.secondaryText}>{job.title_bn}</div>}
-                  <div className={management.secondaryText}>
+                  {job.title_bn && <div className={styles.rowMeta}>{job.title_bn}</div>}
+                  <div className={styles.rowMeta}>
                     {job.category.name} · posted {formatDateTime(job.created_at)}
                   </div>
                 </td>
-                <td className={management.primaryText}>
+                <td className={styles.money}>
                   {job.budget ? tierText(job.budget.price, job.budget.price_type) : "—"}
                 </td>
                 <td>
-                  {job.delivery_days != null ? (
-                    <span className={management.secondaryText}>
-                      {job.delivery_days} {job.delivery_days === 1 ? "day" : "days"}
-                    </span>
-                  ) : (
-                    "—"
-                  )}
-                  {job.urgent && (
-                    <>
-                      {" "}
-                      <span className={`${management.badge} ${management.badgeRed}`}>Urgent</span>
-                    </>
-                  )}
+                  <div className={styles.stack}>
+                    {job.delivery_days != null ? (
+                      <span>
+                        {job.delivery_days} {job.delivery_days === 1 ? "day" : "days"}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                    {job.urgent && <span className={`${detail.badge} ${detail.bRed}`}>Urgent</span>}
+                  </div>
                 </td>
                 {showStatus && (
                   <td>
-                    <span className={`${management.badge} ${jobStatusBadgeClass(job.status)}`}>
-                      {jobStatusLabel(job.status)}
-                    </span>
+                    <span className={`${detail.badge} ${jobTone(job.status)}`}>{jobStatusLabel(job.status)}</span>
                   </td>
                 )}
                 <td>
-                  <div className={management.secondaryText}>
+                  <div>
                     {job.bid_count} {job.bid_count === 1 ? "bid" : "bids"}
                   </div>
                   {job.my_bid_count > 0 && (
-                    <span className={`${management.badge} ${management.badgeBlue}`}>
+                    <span className={`${detail.badge} ${detail.bBlue}`}>
                       You bid {job.my_bid_count} {job.my_bid_count === 1 ? "time" : "times"}
                     </span>
                   )}
                 </td>
                 <td>
-                  <div className={management.rowActions}>
-                    <Link href={`/seller/jobs/${job.id}`} className={management.actionButton}>
-                      View Details
-                    </Link>
-                  </div>
+                  <Link href={`/seller/jobs/${job.id}`} className={detail.btn}>
+                    View
+                  </Link>
                 </td>
               </tr>
             ))

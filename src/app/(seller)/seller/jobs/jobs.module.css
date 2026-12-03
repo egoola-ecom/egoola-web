@@ -1,0 +1,206 @@
+/* Seller Jobs and Bids list pages: header, filter bar, row styling.
+ * Tables, badges and cards come from the shared seller-detail stylesheet. */
+
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: #1f2a24;
+}
+
+.head {
+  margin-bottom: 1.25rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #14231b;
+}
+
+.sub {
+  margin: 0.3rem 0 0;
+  color: #5d6f65;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+  background: #fff;
+  border: 1px solid #e4eae6;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 31, 24, 0.04);
+}
+
+.control {
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid #d3ddd7;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  color: #1f2a24;
+}
+
+.control:focus-visible {
+  outline: none;
+  border-color: #1ebf74;
+  box-shadow: 0 0 0 3px rgba(30, 191, 116, 0.18);
+}
+
+input.control {
+  width: 9.5rem;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.5rem;
+  padding: 0 0.4rem;
+  font-weight: 500;
+  color: #34443b;
+  cursor: pointer;
+}
+
+.check input {
+  accent-color: #0d7a4b;
+}
+
+.moreCard {
+  padding: 1.1rem 1.25rem;
+  margin-bottom: 1rem;
+  background: #fff;
+  border: 1px solid #e4eae6;
+  border-radius: 14px;
+}
+
+.moreGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.9rem;
+}
+
+.moreFull {
+  grid-column: 1 / -1;
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #5d6f65;
+}
+
+.moreCard input[type="number"],
+.moreCard input[type="date"] {
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid #d3ddd7;
+  border-radius: 10px;
+  font: inherit;
+}
+
+.rowTitle {
+  font-weight: 600;
+  color: #14231b;
+  text-decoration: none;
+}
+
+.rowTitle:hover {
+  color: #0d7a4b;
+}
+
+.rowMeta {
+  margin-top: 0.1rem;
+  font-size: 0.8rem;
+  color: #78897f;
+}
+
+.money {
+  font-weight: 700;
+  color: #14231b;
+  white-space: nowrap;
+}
+
+.stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.loadMore {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  color: #5d6f65;
+}
+
+.bidBlock {
+  padding: 1rem 0;
+}
+
+.bidBlock + .bidBlock {
+  border-top: 1px solid #eef3f0;
+}
+
+.bidHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.bidText {
+  margin: 0 0 0.75rem;
+  white-space: pre-line;
+}
+
+.link {
+  color: #0d7a4b;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.dialogText {
+  margin: 0 0 1rem;
+  color: #5d6f65;
+}
+
+.dialogError {
+  margin: 0 0 1rem;
+  color: #b42318;
+  font-weight: 500;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+@media (max-width: 640px) {
+  input.control,
+  .control {
+    width: 100%;
+  }
+}
