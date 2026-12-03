@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ActorTopbar } from "@/components/actor-topbar";
+import { NavIcon } from "@/components/nav-icon";
 import styles from "@/components/seller-form/seller-form.module.css";
 import { AuthError, clearSession, logout } from "@/lib/auth";
 import { SellerMe, getSellerMe } from "@/lib/seller-me-api";
@@ -66,11 +67,13 @@ const ORDERS_GIGS_HREF = `${ORDERS_HREF}/gigs`;
 interface NavLeaf {
   href: string;
   label: string;
+  icon?: string;
 }
 
 /** A group has no page of its own: it only opens its children. `prefixes` are
  * the paths its pages live under, so it stays open while one of them is shown. */
 interface NavGroup {
+  icon?: string;
   label: string;
   key: string;
   prefixes: string[];
@@ -86,8 +89,9 @@ function isGroup(item: NavItem): item is NavGroup {
 /** What a seller who can operate sees. Everyone else gets only the last two
  * entries (see `SellerLayout`). */
 const OPERATE_NAV: NavItem[] = [
-  { href: "/seller", label: "Dashboard" },
+  { href: "/seller", label: "Dashboard", icon: "dashboard" },
   {
+    icon: "listing",
     label: "Listing",
     key: "listing",
     prefixes: [LISTING_HREF, GIGS_HREF],
@@ -97,6 +101,7 @@ const OPERATE_NAV: NavItem[] = [
     ],
   },
   {
+    icon: "jobs",
     label: "Jobs",
     key: "jobs",
     prefixes: [JOBS_HREF, BIDS_HREF],
@@ -107,6 +112,7 @@ const OPERATE_NAV: NavItem[] = [
     ],
   },
   {
+    icon: "orders",
     label: "Orders",
     key: "orders",
     prefixes: [ORDERS_HREF],
@@ -115,14 +121,14 @@ const OPERATE_NAV: NavItem[] = [
       { href: ORDERS_GIGS_HREF, label: "Gigs" },
     ],
   },
-  { href: PAYMENTS_HREF, label: "Payments" },
-  { href: "/seller/reviews", label: "Reviews" },
-  { href: "/seller/wallet", label: "Wallet" },
+  { href: PAYMENTS_HREF, label: "Payments", icon: "payments" },
+  { href: "/seller/reviews", label: "Reviews", icon: "reviews" },
+  { href: "/seller/wallet", label: "Wallet", icon: "wallet" },
 ];
 
 const ACCOUNT_NAV: NavLeaf[] = [
-  { href: "/seller/profile", label: "My profile" },
-  { href: "/seller/password", label: "Password" },
+  { href: "/seller/profile", label: "My profile", icon: "profile" },
+  { href: "/seller/password", label: "Password", icon: "password" },
 ];
 
 /** Same red/amber/green convention as `sellerStatusClass` in
@@ -225,7 +231,8 @@ export default function SellerLayout({
           isNavActive(pathname, leaf.href) ? shell.navLinkActive : ""
         }`}
       >
-        {leaf.label}
+        {leaf.icon && <NavIcon name={leaf.icon} className={shell.navIcon} />}
+        <span className={shell.navLabel}>{leaf.label}</span>
       </Link>
     );
   }
@@ -235,11 +242,16 @@ export default function SellerLayout({
       <div className={shell.shell}>
         <aside className={shell.sidebar}>
           <div className={shell.logoRow}>
-            <span className={shell.logo}>
-              <span className={shell.logoDark}>eg</span>
-              <span className={shell.logoGreen}>oola</span>
+            <span className={shell.logoMark} aria-hidden="true">
+              e
             </span>
-            <span className={shell.badge}>Seller Console</span>
+            <span className={shell.logoText}>
+              <span className={shell.logo}>
+                <span className={shell.logoDark}>eg</span>
+                <span className={shell.logoGreen}>oola</span>
+              </span>
+              <span className={shell.badge}>Seller Console</span>
+            </span>
           </div>
           <nav className={shell.nav} aria-label="Seller sections">
             {items.map((item) => {
@@ -258,13 +270,12 @@ export default function SellerLayout({
                     aria-controls={`nav-${item.key}`}
                     onClick={() => setToggled({ ...toggled, [item.key]: !open })}
                   >
-                    <span>{item.label}</span>
-                    <span
+                    {item.icon && <NavIcon name={item.icon} className={shell.navIcon} />}
+                    <span className={shell.navLabel}>{item.label}</span>
+                    <NavIcon
+                      name="chevron"
                       className={`${shell.navChevron} ${open ? shell.navChevronOpen : ""}`}
-                      aria-hidden="true"
-                    >
-                      ▸
-                    </span>
+                    />
                   </button>
                   {open && (
                     <div id={`nav-${item.key}`} className={shell.navSub}>
@@ -281,12 +292,17 @@ export default function SellerLayout({
 
         <div className={shell.main}>
           <header className={shell.topbar}>
-            <span className={shell.userChip}>
-              <span className={shell.userAvatar}>{initial}</span>
-              <span className={shell.userName}>{me.name}</span>
+            <div className={shell.greeting}>
+              <span className={shell.greetingSmall}>Welcome back</span>
+              <span className={shell.greetingName}>{me.name}</span>
+            </div>
+            <div className={shell.topRight}>
               <span className={`${shell.statusPill} ${status.className}`}>{status.label}</span>
-            </span>
-            <button
+              <span className={shell.userChip}>
+                <span className={shell.userAvatar}>{initial}</span>
+                <span className={shell.userName}>Seller</span>
+              </span>
+              <button
               type="button"
               className={shell.logoutButton}
               onClick={() => {
@@ -295,7 +311,8 @@ export default function SellerLayout({
               }}
             >
               Log out
-            </button>
+              </button>
+            </div>
           </header>
           <main className={shell.content}>
             <StatusBanner me={me} />
