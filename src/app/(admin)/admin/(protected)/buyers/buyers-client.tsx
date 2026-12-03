@@ -2,12 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Modal } from "@/components/modal";
 import {
-  BuyerInput,
   BuyerListItem,
   BuyerStatus,
-  createBuyer,
   deleteBuyer,
   listBuyers,
   updateBuyer,
@@ -16,11 +13,10 @@ import { apiErrorDetail, isConflict } from "@/lib/api";
 import { AuthError, clearSession } from "@/lib/auth";
 import { resolveMediaUrl } from "@/lib/env";
 import { useGeographySelection } from "@/lib/use-geography-selection";
-import { FieldErrors, parseFieldErrors, useManagedList } from "@/lib/use-managed-list";
+import { useManagedList } from "@/lib/use-managed-list";
 import { GeographyFields } from "../_shared/geography-fields";
 import { initials } from "../_shared/profile-sections";
 import { formatMoney } from "../_shared/readonly-field";
-import { BuyerForm } from "./buyer-form";
 import styles from "../management.module.css";
 
 function statusBadgeClass(status: BuyerStatus): string {
@@ -68,10 +64,6 @@ export function BuyersClient() {
     geo.selectCountry(null);
   }
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   // A refused delete (409: the buyer has orders): the server's reason, and the
   // buyer it was about, so the admin can suspend instead.
@@ -116,25 +108,6 @@ export function BuyersClient() {
       setActionError(apiErrorDetail(err) ?? "Couldn't change this buyer's status.");
     } finally {
       setMoving(false);
-    }
-  }
-
-  async function handleFormSubmit(input: BuyerInput) {
-    setSubmitting(true);
-    setFieldErrors({});
-    setFormError(null);
-    try {
-      await createBuyer(input);
-      setModalOpen(false);
-      refetch();
-    } catch (err) {
-      if (!handleAuthError(err)) {
-        const { fieldErrors: fe, message } = parseFieldErrors(err);
-        setFieldErrors(fe);
-        setFormError(message);
-      }
-    } finally {
-      setSubmitting(false);
     }
   }
 
@@ -193,11 +166,7 @@ export function BuyersClient() {
         <button
           type="button"
           className={styles.addButton}
-          onClick={() => {
-            setFieldErrors({});
-            setFormError(null);
-            setModalOpen(true);
-          }}
+          onClick={() => router.push("/admin/buyers/new")}
         >
           + Add Buyer
         </button>
@@ -355,18 +324,6 @@ export function BuyersClient() {
         </div>
       </div>
 
-      {modalOpen && (
-        <Modal title="Add Buyer" onClose={() => setModalOpen(false)}>
-          <BuyerForm
-            mode="create"
-            fieldErrors={fieldErrors}
-            formError={formError}
-            submitting={submitting}
-            onCancel={() => setModalOpen(false)}
-            onSubmit={handleFormSubmit}
-          />
-        </Modal>
-      )}
     </div>
   );
 }
