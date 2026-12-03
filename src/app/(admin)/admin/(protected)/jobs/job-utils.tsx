@@ -4,6 +4,7 @@ import type { GigPriceType } from "@/lib/gig-api";
 import { formatAmount } from "../catalog/listings/listing-utils";
 import { TIER_PRICE_TYPES } from "../_shared/tier-model";
 import styles from "../management.module.css";
+import detail from "../sellers/seller-detail.module.css";
 
 export const JOB_STATUS_OPTIONS: { value: JobStatus; label: string }[] = [
   { value: "open_for_bidding", label: "Open for bidding" },
@@ -89,4 +90,35 @@ export function bidStatusBadgeClass(status: BidStatus): string {
 export function tierText(price: string, type: GigPriceType): string {
   const unit = TIER_PRICE_TYPES.find((opt) => opt.value === type)?.unit;
   return unit ? `${formatAmount(price)} / ${unit}` : `${formatAmount(price)} fixed`;
+}
+
+/** Pill colours for the Job and Bid details pages (seller-detail stylesheet). */
+export function jobTone(status: JobStatus): string {
+  switch (status) {
+    case "open_for_bidding":
+      return detail.bGreen;
+    case "pending":
+      return detail.bAmber;
+    case "in_progress":
+      return detail.bBlue;
+    case "cancelled":
+      return detail.bRed;
+    default:
+      return detail.bGray;
+  }
+}
+
+export function bidTone(status: BidStatus): string {
+  switch (status) {
+    case "accepted":
+    case "completed":
+      return detail.bGreen;
+    case "pending":
+      return detail.bAmber;
+    case "rejected":
+    case "cancelled":
+      return detail.bRed;
+    default:
+      return detail.bGray;
+  }
 }

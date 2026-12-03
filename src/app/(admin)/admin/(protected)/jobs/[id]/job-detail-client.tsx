@@ -9,21 +9,21 @@ import { AuthError, clearSession } from "@/lib/auth";
 import { describeLoadError } from "@/lib/load-error";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
 import { Modal } from "@/components/modal";
-import { ReadonlyField } from "../../_shared/readonly-field";
 import { useResolvedLocation } from "../../_shared/use-resolved-location";
 import { formatDateTime } from "../../catalog/listings/listing-utils";
 import {
   JOB_MOVES,
   JOB_STATUS_OPTIONS,
-  bidStatusBadgeClass,
   bidStatusLabel,
+  bidTone,
   jobIsEditable,
-  jobStatusBadgeClass,
   jobStatusLabel,
+  jobTone,
   moveBlockedReason,
   tierText,
 } from "../job-utils";
 import styles from "../../management.module.css";
+import detail from "../../sellers/seller-detail.module.css";
 
 const MOVE_LABELS: Record<JobStatus, string> = {
   open_for_bidding: "Reopen for bidding",
@@ -33,6 +33,16 @@ const MOVE_LABELS: Record<JobStatus, string> = {
   completed: "Mark complete",
   cancelled: "Cancel job",
 };
+
+function Item({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
+  const empty = children === "" || children == null;
+  return (
+    <div className={`${detail.item} ${wide ? detail.gridWide : ""}`}>
+      <dt>{label}</dt>
+      <dd>{empty ? <span className={detail.muted}>—</span> : children}</dd>
+    </div>
+  );
+}
 
 export function JobDetailClient({ id }: { id: number }) {
   const router = useRouter();
@@ -161,55 +171,72 @@ export function JobDetailClient({ id }: { id: number }) {
   const accepted = typeof job.accepted_bid === "object" ? job.accepted_bid : null;
   const acceptedId = accepted?.id ?? (typeof job.accepted_bid === "number" ? job.accepted_bid : hiredBid?.id);
 
+  const editable = jobIsEditable(job.status);
+
   return (
-    <div>
-      <button type="button" className={styles.backLink} onClick={() => router.push("/admin/jobs")}>
+    <div className={detail.page}>
+      <button type="button" className={detail.back} onClick={() => router.push("/admin/jobs")}>
         ← Back to Jobs
       </button>
 
-      <div className={styles.detailHeader}>
-        <div className={styles.detailHeaderInfo}>
-          <h1 className={styles.title}>{job.title}</h1>
-          {job.title_bn && <p className={styles.subtitle}>{job.title_bn}</p>}
-          <p className={styles.subtitle}>Job · a buyer&apos;s request for work</p>
-          <div className={styles.detailBadgeRow}>
-            <span className={`${styles.badge} ${jobStatusBadgeClass(job.status)}`}>
-              {jobStatusLabel(job.status)}
-            </span>
-            {job.urgent ? <span className={`${styles.badge} ${styles.badgeAmber}`}>Urgent</span> : null}
-            {job.budget && (
-              <span className={styles.primaryText}>
-                Budget from {tierText(job.budget.price, job.budget.price_type)}
-              </span>
-            )}
+      <header className={detail.header}>
+        <span className={detail.avatar} style={{ borderRadius: 16 }}>
+          💼
+        </span>
+        <div className={detail.headerMain}>
+          <h1 className={detail.name}>{job.title}</h1>
+          {job.title_bn && <div className={detail.contact}>{job.title_bn}</div>}
+          <div className={detail.badges}>
+            <span className={`${detail.badge} ${jobTone(job.status)}`}>{jobStatusLabel(job.status)}</span>
+            {job.urgent ? <span className={`${detail.badge} ${detail.bAmber}`}>Urgent</span> : null}
+            <span className={`${detail.badge} ${detail.bGray}`}>Posted by buyer</span>
           </div>
         </div>
-        <div className={styles.rowActions}>
+        <div className={detail.headerActions}>
           <button
             type="button"
-            className={styles.addButton}
-            disabled={!jobIsEditable(job.status)}
+            className={`${detail.btn} ${detail.btnPrimary}`}
+            disabled={!editable}
             title={
-              jobIsEditable(job.status)
+              editable
                 ? undefined
                 : "A hired, completed or cancelled job cannot be edited. Use the status actions."
             }
             onClick={() => router.push(`/admin/jobs/${id}/edit`)}
           >
-            Update
+            Edit job
           </button>
+        </div>
+      </header>
+
+      <div className={detail.stats}>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Budget from</p>
+          <p className={detail.statValue}>
+            {job.budget ? tierText(job.budget.price, job.budget.price_type) : "—"}
+          </p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Bids received</p>
+          <p className={detail.statValue}>{job.bid_count}</p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Delivery</p>
+          <p className={detail.statValue}>{job.delivery_days != null ? `${job.delivery_days} days` : "—"}</p>
         </div>
       </div>
 
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Status</h2>
-        <p className={styles.fieldHint}>
-          Only the moves that are valid from {jobStatusLabel(job.status)} can be pressed. A job is
-          hired by accepting one of its bids, and a hired job can be completed or, by an admin,
-          cancelled with a reason.
-        </p>
-        {moveError && <p className={styles.errorBanner}>{moveError}</p>}
-        <div className={styles.rowActions}>
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Status</h2>
+          <p className={detail.cardDesc}>
+            Only moves that are valid from {jobStatusLabel(job.status)} can be pressed. A job is hired
+            by accepting one of its bids; a hired job can then be completed or, by an admin, cancelled
+            with a reason.
+          </p>
+        </div>
+        {moveError && <p className={detail.error}>{moveError}</p>}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem" }}>
           {JOB_STATUS_OPTIONS.filter((opt) => opt.value !== job.status && opt.value !== "in_progress").map(
             (opt) => {
               const ok = allowed.includes(opt.value);
@@ -217,7 +244,7 @@ export function JobDetailClient({ id }: { id: number }) {
                 <button
                   key={opt.value}
                   type="button"
-                  className={`${styles.actionButton} ${opt.value === "cancelled" ? styles.actionButtonDanger : ""}`}
+                  className={`${detail.btn} ${opt.value === "cancelled" ? detail.btnOutlineDanger : ""}`}
                   disabled={!ok || moving}
                   title={ok ? undefined : moveBlockedReason(job.status, opt.value)}
                   onClick={() => startMove(opt.value)}
@@ -229,55 +256,79 @@ export function JobDetailClient({ id }: { id: number }) {
           )}
         </div>
         {job.note && (
-          <p className={styles.fieldHint}>
-            Last note: <strong>{job.note}</strong>
+          <p className={detail.summaryNote} style={{ marginTop: "1rem" }}>
+            <strong>Last note:</strong> {job.note}
           </p>
         )}
       </div>
 
       {acceptedId != null && (
-        <div className={styles.detailCard}>
-          <h2 className={styles.detailCardTitle}>Hired bid</h2>
-          <p>
-            <Link href={`/admin/bidding/${acceptedId}`}>
-              Bid #{acceptedId}
-              {hiredBid ? ` · ${hiredBid.bidder.name}` : accepted?.bidder ? ` · ${accepted.bidder.name}` : ""}
-            </Link>
-          </p>
+        <div className={detail.card}>
+          <div className={detail.cardHead}>
+            <h2 className={detail.cardTitle}>Hired bid</h2>
+            <p className={detail.cardDesc}>The bid that got this job.</p>
+          </div>
+          <Link href={`/admin/bidding/${acceptedId}`} className={detail.docLink}>
+            Bid #{acceptedId}
+            {hiredBid ? ` · ${hiredBid.bidder.name}` : accepted?.bidder ? ` · ${accepted.bidder.name}` : ""} →
+          </Link>
         </div>
       )}
 
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Overview</h2>
-        <div className={styles.formGrid}>
-          <ReadonlyField label="Buyer" value={`${job.buyer.name} · ${job.buyer.phone} · ${job.buyer.email}`} />
-          <ReadonlyField label="Category" value={job.category.name} />
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Description" value={job.description} />
-          </div>
-          {job.description_bn && (
-            <div className={styles.formGridFull}>
-              <ReadonlyField label="Description (Bangla)" value={job.description_bn} />
-            </div>
-          )}
-          {job.package_includes && (
-            <div className={styles.formGridFull}>
-              <ReadonlyField label="What the job includes" value={job.package_includes} />
-            </div>
-          )}
-          <ReadonlyField label="Delivery days" value={job.delivery_days != null ? String(job.delivery_days) : "—"} />
-          <ReadonlyField label="Needed from" value={job.available_from ? formatDateTime(job.available_from) : "—"} />
-          <ReadonlyField label="Needed until" value={job.available_to ? formatDateTime(job.available_to) : "—"} />
-          <ReadonlyField label="Location" value={location || "—"} />
-          <ReadonlyField label="Posted" value={formatDateTime(job.created_at)} />
-          <ReadonlyField label="Last changed" value={formatDateTime(job.updated_at)} />
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Overview</h2>
+          <p className={detail.cardDesc}>Who posted it and what they need.</p>
+        </div>
+        <dl className={detail.grid}>
+          <Item label="Buyer">
+            {job.buyer.name}
+            <span className={`${detail.verifiedTick} ${detail.muted}`}>
+              {[job.buyer.phone, job.buyer.email].filter(Boolean).join(" · ")}
+            </span>
+          </Item>
+          <Item label="Category">{job.category.name}</Item>
+          <Item label="Location">{location}</Item>
+        </dl>
+
+        <div className={detail.section}>
+          <h3 className={detail.sectionTitle}>Content</h3>
+          <dl className={detail.grid}>
+            <Item label="Description" wide>
+              <span style={{ whiteSpace: "pre-line", fontWeight: 400 }}>{job.description}</span>
+            </Item>
+            {job.description_bn && (
+              <Item label="Description (Bangla)" wide>
+                <span style={{ whiteSpace: "pre-line", fontWeight: 400 }}>{job.description_bn}</span>
+              </Item>
+            )}
+            {job.package_includes && (
+              <Item label="What the job includes" wide>
+                <span style={{ whiteSpace: "pre-line", fontWeight: 400 }}>{job.package_includes}</span>
+              </Item>
+            )}
+          </dl>
+        </div>
+
+        <div className={detail.section}>
+          <h3 className={detail.sectionTitle}>Schedule</h3>
+          <dl className={detail.grid}>
+            <Item label="Needed from">{job.available_from ? formatDateTime(job.available_from) : ""}</Item>
+            <Item label="Needed until">{job.available_to ? formatDateTime(job.available_to) : ""}</Item>
+            <Item label="Delivery days">{job.delivery_days != null ? String(job.delivery_days) : ""}</Item>
+            <Item label="Posted">{formatDateTime(job.created_at)}</Item>
+            <Item label="Last changed">{formatDateTime(job.updated_at)}</Item>
+          </dl>
         </div>
       </div>
 
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Budget</h2>
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Budget</h2>
+          <p className={detail.cardDesc}>What the buyer is willing to pay.</p>
+        </div>
+        <div className={detail.tableWrap}>
+          <table className={detail.table}>
             <thead>
               <tr>
                 <th>Price type</th>
@@ -289,10 +340,14 @@ export function JobDetailClient({ id }: { id: number }) {
             <tbody>
               {job.skus.map((sku) => (
                 <tr key={sku.id}>
-                  <td>{sku.price_type}</td>
-                  <td className={styles.primaryText}>{tierText(sku.price, sku.price_type)}</td>
-                  <td className={styles.secondaryText}>{sku.description ?? "—"}</td>
-                  <td>{sku.is_active ? "Active" : "Hidden"}</td>
+                  <td style={{ textTransform: "capitalize" }}>{sku.price_type}</td>
+                  <td style={{ fontWeight: 600 }}>{tierText(sku.price, sku.price_type)}</td>
+                  <td>{sku.description ?? <span className={detail.muted}>—</span>}</td>
+                  <td>
+                    <span className={`${detail.badge} ${sku.is_active ? detail.bGreen : detail.bGray}`}>
+                      {sku.is_active ? "Active" : "Hidden"}
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -300,20 +355,23 @@ export function JobDetailClient({ id }: { id: number }) {
         </div>
       </div>
 
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>
-          Bids ({job.bid_count}){" "}
-          <Link href={`/admin/bidding?listing=${id}`} className={styles.secondaryText}>
-            Open in Bidding
+      <div className={detail.card}>
+        <div className={detail.cardHead} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem" }}>
+          <div>
+            <h2 className={detail.cardTitle}>Bids ({job.bid_count})</h2>
+            <p className={detail.cardDesc}>Offers sellers made on this job.</p>
+          </div>
+          <Link href={`/admin/bidding?listing=${id}`} className={detail.docLink}>
+            Open in Bidding →
           </Link>
-        </h2>
+        </div>
         {bids == null ? (
-          <p className={styles.stateRow}>Loading…</p>
+          <p className={detail.empty}>Loading…</p>
         ) : bids.length === 0 ? (
-          <p className={styles.stateRow}>No bids on this job yet.</p>
+          <p className={detail.empty}>No bids on this job yet.</p>
         ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
+          <div className={detail.tableWrap}>
+            <table className={detail.table}>
               <thead>
                 <tr>
                   <th>Seller</th>
@@ -326,22 +384,14 @@ export function JobDetailClient({ id }: { id: number }) {
               <tbody>
                 {bids.map((bid) => (
                   <tr key={bid.id}>
-                    <td>{bid.bidder.name}</td>
+                    <td style={{ fontWeight: 600 }}>{bid.bidder.name}</td>
                     <td>
-                      <span className={`${styles.badge} ${bidStatusBadgeClass(bid.status)}`}>
-                        {bidStatusLabel(bid.status)}
-                      </span>
+                      <span className={`${detail.badge} ${bidTone(bid.status)}`}>{bidStatusLabel(bid.status)}</span>
                     </td>
-                    <td className={styles.secondaryText}>
-                      {bid.price_tiers.map((t) => tierText(t.total_price, t.price_type)).join(" · ")}
-                    </td>
-                    <td className={styles.secondaryText}>{formatDateTime(bid.created_at)}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className={styles.actionButton}
-                        onClick={() => router.push(`/admin/bidding/${bid.id}`)}
-                      >
+                    <td>{bid.price_tiers.map((t) => tierText(t.total_price, t.price_type)).join(" · ")}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{formatDateTime(bid.created_at)}</td>
+                    <td style={{ textAlign: "right" }}>
+                      <button type="button" className={detail.btn} onClick={() => router.push(`/admin/bidding/${bid.id}`)}>
                         View
                       </button>
                     </td>
@@ -352,21 +402,24 @@ export function JobDetailClient({ id }: { id: number }) {
           </div>
         )}
         {bids != null && job.bid_count > bids.length && (
-          <p className={styles.fieldHint}>
+          <p className={detail.hint}>
             Showing the latest {bids.length} of {job.bid_count} bids.{" "}
-            <Link href={`/admin/bidding?listing=${id}`}>See all of them in Bidding</Link>.
+            <Link href={`/admin/bidding?listing=${id}`} className={detail.docLink}>
+              See all of them in Bidding
+            </Link>
+            .
           </p>
         )}
         {job.status === "open_for_bidding" && (
-          <p>
+          <div style={{ marginTop: "1rem" }}>
             <button
               type="button"
-              className={styles.actionButton}
+              className={detail.btn}
               onClick={() => router.push(`/admin/bidding/new?listing=${id}`)}
             >
               + Add a bid for a seller
             </button>
-          </p>
+          </div>
         )}
       </div>
 
