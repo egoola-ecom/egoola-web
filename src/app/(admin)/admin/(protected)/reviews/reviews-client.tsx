@@ -1,19 +1,25 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Review, ReviewReply, deleteReview, listReviews, replyToReview } from "@/lib/admin-reviews-api";
 import { useCursorList } from "@/lib/use-cursor-list";
 import { useDebounced } from "@/lib/use-debounced";
 import { Modal } from "@/components/modal";
 import { apiErrorDetail } from "@/lib/api";
 import styles from "../management.module.css";
+import r from "./reviews.module.css";
 
 function ReplyRow({ reply }: { reply: ReviewReply }) {
+  const isAdmin = reply.creator_type === "admin";
   return (
-    <div style={{ marginLeft: "1.5rem", marginTop: "0.5rem" }}>
-      <strong>{reply.creator_type === "admin" ? "Admin" : reply.creator_name ?? "Seller"}</strong>
-      <span className={styles.secondaryText}> replied — {new Date(reply.created_at).toLocaleString()}</span>
-      <p className="mb-0">{reply.content}</p>
+    <div className={r.reply}>
+      <div className={r.replyHead}>
+        <span className={r.replyName}>{isAdmin ? "Admin" : (reply.creator_name ?? "Seller")}</span>
+        <span className={`${r.role} ${isAdmin ? r.roleAdmin : ""}`}>{isAdmin ? "Admin" : "Seller"}</span>
+        <span className={r.when}>{new Date(reply.created_at).toLocaleString()}</span>
+      </div>
+      <p className={r.replyText}>{reply.content}</p>
     </div>
   );
 }
@@ -40,14 +46,25 @@ function ReviewRow({ review, onDeleteClick }: { review: Review; onDeleteClick: (
     }
   }
 
+  const isGig = review.listing_catalog_type === "service";
+  const listingHref = isGig ? `/admin/gigs/${review.listing}` : `/admin/catalog/listings/${review.listing}`;
+  const initial = review.reviewer_name.trim().charAt(0).toUpperCase() || "?";
+
   return (
-    <div className={styles.tableWrap} style={{ padding: "1rem", marginBottom: "0.75rem" }} data-testid="admin-review-row">
-      <div className="d-flex justify-content-between align-items-start">
-        <div>
-          <div className={styles.primaryText}>{review.listing_title}</div>
-          <div className={styles.secondaryText}>
-            {review.reviewer_name} — {new Date(review.created_at).toLocaleString()}
+    <article className={r.card} data-testid="admin-review-row">
+      <div className={r.head}>
+        <span className={r.avatar}>{initial}</span>
+        <div className={r.who}>
+          <div className={r.name}>{review.reviewer_name}</div>
+          <div className={r.when}>
+            {new Date(review.created_at).toLocaleString()} · Order #{review.order}
           </div>
+        </div>
+        <div className={r.tags}>
+          <span className={`${r.tag} ${isGig ? r.tagGig : r.tagProduct}`}>{isGig ? "Gig" : "Product"}</span>
+          <span className={`${r.tag} ${replies.length > 0 ? r.tagReplied : r.tagWaiting}`}>
+            {replies.length > 0 ? `Replied (${replies.length})` : "No reply yet"}
+          </span>
         </div>
         {false && (
           <button
@@ -59,42 +76,53 @@ function ReviewRow({ review, onDeleteClick }: { review: Review; onDeleteClick: (
           </button>
         )}
       </div>
-      <p className="mt-2 mb-0">{review.content}</p>
 
-      {replies.map((reply) => (
-        <ReplyRow key={reply.id} reply={reply} />
-      ))}
+      <Link href={listingHref} className={r.listing}>
+        {review.listing_title} →
+      </Link>
+      <div className={r.quote}>{review.content}</div>
 
-      {!replying ? (
-        <button type="button" className={styles.actionButton} onClick={() => setReplying(true)}>
-          Reply
-        </button>
-      ) : (
-        <div className="mt-2">
-          <textarea
-            className={styles.textarea}
-            rows={2}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Write a reply…"
-          />
-          {error && <p className={styles.fieldError}>{error}</p>}
-          <div className={styles.formActions}>
-            <button type="button" className={styles.cancelButton} onClick={() => setReplying(false)} disabled={busy}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className={styles.submitButton}
-              disabled={busy || content.trim().length === 0}
-              onClick={() => void submit()}
-            >
-              {busy ? "Sending…" : "Send reply"}
-            </button>
-          </div>
+      {replies.length > 0 && (
+        <div className={r.thread}>
+          {replies.map((reply) => (
+            <ReplyRow key={reply.id} reply={reply} />
+          ))}
         </div>
       )}
-    </div>
+
+      <div className={r.footer}>
+        {!replying ? (
+          <button type="button" className={r.btn} onClick={() => setReplying(true)}>
+            Reply
+          </button>
+        ) : (
+          <div className={r.compose}>
+            <textarea
+              className={styles.textarea}
+              rows={3}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Write a reply…"
+              autoFocus
+            />
+            {error && <p className={styles.fieldError}>{error}</p>}
+            <div className={r.composeActions}>
+              <button type="button" className={r.btn} onClick={() => setReplying(false)} disabled={busy}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={`${r.btn} ${r.btnPrimary}`}
+                disabled={busy || content.trim().length === 0}
+                onClick={() => void submit()}
+              >
+                {busy ? "Sending…" : "Send reply"}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </article>
   );
 }
 
@@ -177,15 +205,27 @@ export function AdminReviewsClient() {
       {loading ? (
         <p className={styles.stateRow}>Loading…</p>
       ) : items.length === 0 ? (
-        <p className={styles.stateRow}>No reviews found.</p>
+        <div className={r.empty}>No reviews found.</div>
       ) : (
-        items.map((review) => <ReviewRow key={review.id} review={review} onDeleteClick={setConfirmDelete} />)
+        <>
+          <p className={r.count}>
+            Showing {items.length} review{items.length === 1 ? "" : "s"}
+            {hasMore ? " so far" : ""}, newest first.
+          </p>
+          <div className={r.list}>
+            {items.map((review) => (
+              <ReviewRow key={review.id} review={review} onDeleteClick={setConfirmDelete} />
+            ))}
+          </div>
+        </>
       )}
 
       {hasMore && (
-        <button type="button" className={styles.pageButton} disabled={loadingMore} onClick={loadMore}>
-          {loadingMore ? "Loading…" : "Load more"}
-        </button>
+        <div className={r.more}>
+          <button type="button" className={r.btn} disabled={loadingMore} onClick={loadMore}>
+            {loadingMore ? "Loading…" : "Load more reviews"}
+          </button>
+        </div>
       )}
 
       {confirmDelete && (
