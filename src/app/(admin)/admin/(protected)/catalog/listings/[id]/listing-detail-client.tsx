@@ -12,6 +12,7 @@ import {
 } from "@/lib/listing-api";
 import { apiErrorDetail } from "@/lib/api";
 import { AuthError, clearSession } from "@/lib/auth";
+import { resolveMediaUrl } from "@/lib/env";
 import { describeLoadError } from "@/lib/load-error";
 import { notifyPendingListingsChanged } from "@/lib/pending-listing-count";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
@@ -21,10 +22,10 @@ import { ListingProfileView } from "../listing-profile-view";
 import {
   PriceDisplay,
   listingTypeLabel,
-  statusBadgeClass,
   statusLabel,
 } from "../listing-utils";
 import styles from "../../../management.module.css";
+import detail from "../../../sellers/seller-detail.module.css";
 
 export function ListingDetailClient({
   id,
@@ -150,56 +151,78 @@ export function ListingDetailClient({
     );
   }
 
+  const activeSkus = listing.skus.filter((sku) => sku.is_active).length;
+
   return (
-    <div>
-      <button
-        type="button"
-        className={styles.backLink}
-        onClick={() => router.push(backHref)}
-      >
+    <div className={detail.page}>
+      <button type="button" className={detail.back} onClick={() => router.push(backHref)}>
         {backLabel}
       </button>
 
-      <div className={styles.detailHeader}>
-        <div className={styles.detailHeaderInfo}>
-          <h1 className={styles.title}>{listing.title}</h1>
-          {listing.title_bn && <p className={styles.subtitle}>{listing.title_bn}</p>}
-          <p className={styles.subtitle}>
-            Product
-            {listing.listing_type ? ` · ${listingTypeLabel(listing.listing_type)}` : ""}
-            {listing.brand_name ? ` · ${listing.brand_name}` : ""}
-          </p>
-          <div className={styles.detailBadgeRow}>
-            <span className={`${styles.badge} ${statusBadgeClass(listing.status)}`}>
+      <header className={detail.header}>
+        <span className={detail.avatar} style={{ borderRadius: 16 }}>
+          {listing.image_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={resolveMediaUrl(listing.image_url) ?? undefined} alt="" />
+          ) : (
+            "📦"
+          )}
+        </span>
+        <div className={detail.headerMain}>
+          <h1 className={detail.name}>{listing.title}</h1>
+          {listing.title_bn && <div className={detail.contact}>{listing.title_bn}</div>}
+          <div className={detail.badges}>
+            <span className={`${detail.badge} ${headerBadge(listing.status)}`}>
               {statusLabel(listing.status)}
             </span>
-            <PriceDisplay
-              price={listing.price}
-              discountedPrice={listing.discounted_price}
-              currency={listing.currency}
-              from
-            />
+            {listing.listing_type && (
+              <span className={`${detail.badge} ${detail.bGray}`}>{listingTypeLabel(listing.listing_type)}</span>
+            )}
+            {listing.brand_name && <span className={`${detail.badge} ${detail.bGray}`}>{listing.brand_name}</span>}
           </div>
         </div>
-        <div className={styles.rowActions}>
+        <div className={detail.headerActions}>
           <button
             type="button"
-            className={styles.addButton}
+            className={`${detail.btn} ${detail.btnPrimary}`}
             onClick={() => router.push(`/admin/catalog/listings/${id}/edit`)}
           >
-            Update
+            Edit product
           </button>
           <button
             type="button"
-            className={`${styles.actionButton} ${styles.actionButtonDanger}`}
+            className={`${detail.btn} ${detail.btnOutlineDanger}`}
             onClick={handleDelete}
             disabled={deleting}
           >
             {deleting ? "Deleting…" : "Delete"}
           </button>
         </div>
+      </header>
+
+      <div className={detail.stats}>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Starting price</p>
+          <p className={detail.statValue}>
+            <PriceDisplay
+              price={listing.price}
+              discountedPrice={listing.discounted_price}
+              currency={listing.currency}
+            />
+          </p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Active SKUs</p>
+          <p className={detail.statValue}>
+            {activeSkus} <span style={{ fontSize: "0.85rem", fontWeight: 500, color: "#78897f" }}>of {listing.skus.length}</span>
+          </p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Last updated</p>
+          <p className={detail.statValue}>{new Date(listing.updated_at).toLocaleDateString()}</p>
+        </div>
       </div>
-      {deleteError && <p className={styles.errorBanner}>{deleteError}</p>}
+      {deleteError && <p className={detail.error}>{deleteError}</p>}
 
       <ListingModerationPanel
         key={listing.status_change_logs.length}
@@ -210,8 +233,13 @@ export function ListingDetailClient({
         onSubmit={handleModerationSubmit}
       />
 
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Thumbnail and gallery</h2>
+      <ListingProfileView listing={listing} />
+
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Thumbnail and gallery</h2>
+          <p className={detail.cardDesc}>Replace the pictures buyers see. Saved separately from the form.</p>
+        </div>
         <ListingFilesControl
           mode="live"
           scope="admin"
@@ -224,8 +252,18 @@ export function ListingDetailClient({
       </div>
 
       <ListingChangeHistory logs={listing.info_change_logs ?? []} />
-
-      <ListingProfileView listing={listing} />
     </div>
   );
+}
+
+function headerBadge(status: string): string {
+  return status === "approved"
+    ? detail.bGreen
+    : status === "pending"
+      ? detail.bAmber
+      : status === "rejected"
+        ? detail.bRed
+        : status === "changes_requested"
+          ? detail.bBlue
+          : detail.bGray;
 }
