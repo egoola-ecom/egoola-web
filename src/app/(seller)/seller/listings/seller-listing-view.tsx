@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import management from "@/app/(admin)/admin/(protected)/management.module.css";
-import { ReadonlyField } from "@/app/(admin)/admin/(protected)/_shared/readonly-field";
+import { Item } from "@/app/(admin)/admin/(protected)/_shared/detail-parts";
+import detail from "@/app/(admin)/admin/(protected)/sellers/seller-detail.module.css";
 import {
   PriceDisplay,
   formatDateTime,
@@ -23,10 +24,6 @@ import {
   listSellerMeasurements,
 } from "@/lib/seller-listing-api";
 import { describeStatusLog } from "./listing-status";
-
-function orDash(value: string | number | null | undefined): string {
-  return value == null || value === "" ? "—" : String(value);
-}
 
 function firstName(options: GeographyOption[], id: number | null): string | null {
   return id == null ? null : (options.find((o) => o.id === id)?.name ?? null);
@@ -112,16 +109,21 @@ export function StatusTimeline({
   );
   const oldestId = logs.length > 0 ? logs[logs.length - 1].id : null;
   return (
-    <div className={management.detailCard}>
-      <h2 className={management.detailCardTitle}>History</h2>
+    <div className={detail.card}>
+      <div className={detail.cardHead}>
+        <h2 className={detail.cardTitle}>History</h2>
+        <p className={detail.cardDesc}>Every status change, newest first.</p>
+      </div>
       {logs.length === 0 ? (
-        <p className={management.stateRow}>No history yet.</p>
+        <p className={detail.empty}>No history yet.</p>
       ) : (
-        <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "0.6rem" }}>
+        <ol className={detail.timeline}>
           {logs.map((log) => (
-            <li key={log.id}>
-              <div className={management.primaryText}>{describeStatusLog(log, log.id === oldestId)}</div>
-              <div className={management.secondaryText}>{formatDateTime(log.created_at)}</div>
+            <li key={log.id} className={detail.tlItem}>
+              <div className={detail.tlHead}>
+                <span className={detail.tlTitle}>{describeStatusLog(log, log.id === oldestId)}</span>
+              </div>
+              <div className={detail.tlMeta}>{formatDateTime(log.created_at)}</div>
             </li>
           ))}
         </ol>
@@ -129,6 +131,8 @@ export function StatusTimeline({
     </div>
   );
 }
+
+const pre = { whiteSpace: "pre-line", fontWeight: 400 } as const;
 
 /** Read-only details of one of the seller's listings. */
 export function SellerListingView({ listing }: { listing: SellerListingDetail }) {
@@ -140,48 +144,59 @@ export function SellerListingView({ listing }: { listing: SellerListingDetail })
 
   return (
     <>
-      <div className={management.detailCard}>
-        <h2 className={management.detailCardTitle}>Overview</h2>
-        <div className={management.formGrid}>
-          <ReadonlyField label="Format" value={listingTypeLabel(listing.listing_type)} />
-          <div className={management.formGridFull}>
-            <ReadonlyField label="Category" value={names.category ?? `#${listing.category}`} />
-          </div>
-          <div className={management.formGridFull}>
-            <ReadonlyField label="Title in Bangla" value={orDash(listing.title_bn)} />
-          </div>
-          <div className={management.formGridFull}>
-            <ReadonlyField label="Description" value={listing.description} />
-          </div>
-          {listing.description_bn && (
-            <div className={management.formGridFull}>
-              <ReadonlyField label="Description in Bangla" value={listing.description_bn} />
-            </div>
-          )}
-          <ReadonlyField label="Created" value={formatDateTime(listing.created_at)} />
-          <ReadonlyField label="Last updated" value={formatDateTime(listing.updated_at)} />
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Overview</h2>
+          <p className={detail.cardDesc}>What this product is.</p>
         </div>
+        <dl className={detail.grid}>
+          <Item label="Format">{listingTypeLabel(listing.listing_type)}</Item>
+          <Item label="Brand">{listing.brand_name}</Item>
+          <Item label="Category" wide>
+            {names.category ?? `#${listing.category}`}
+          </Item>
+          {listing.title_bn && (
+            <Item label="Title in Bangla" wide>
+              {listing.title_bn}
+            </Item>
+          )}
+          <Item label="Description" wide>
+            <span style={pre}>{listing.description}</span>
+          </Item>
+          {listing.description_bn && (
+            <Item label="Description in Bangla" wide>
+              <span style={pre}>{listing.description_bn}</span>
+            </Item>
+          )}
+          <Item label="Created">{formatDateTime(listing.created_at)}</Item>
+          <Item label="Last updated">{formatDateTime(listing.updated_at)}</Item>
+        </dl>
       </div>
 
-      <div className={management.detailCard}>
-        <h2 className={management.detailCardTitle}>Pricing &amp; stock</h2>
-        <div className={management.field}>
-          <span className={management.label}>From price (cheapest active option)</span>
-          <p className={management.readonlyValue}>
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Pricing &amp; stock</h2>
+          <p className={detail.cardDesc}>Options, prices and quantity discounts.</p>
+        </div>
+        <dl className={detail.grid}>
+          <Item label="From price (cheapest active option)">
             <PriceDisplay
               price={listing.price}
               discountedPrice={listing.discounted_price}
               currency={listing.currency}
             />
-          </p>
+          </Item>
+          <Item label="Currency">{listing.currency}</Item>
+        </dl>
+
+        <div className={detail.section}>
+          <h3 className={detail.sectionTitle}>Options and prices</h3>
+          <SkuTable listing={listing} />
         </div>
 
-        <h3 className={management.detailCardSubtitle}>Options and prices</h3>
-        <SkuTable listing={listing} />
-
         {listing.price_tiers.length > 0 && (
-          <>
-            <h3 className={management.detailCardSubtitle}>Price tiers</h3>
+          <div className={detail.section}>
+            <h3 className={detail.sectionTitle}>Price tiers</h3>
             <div className={management.tableWrap}>
               <table className={management.table}>
                 <thead>
@@ -211,71 +226,75 @@ export function SellerListingView({ listing }: { listing: SellerListingDetail })
                 </tbody>
               </table>
             </div>
-          </>
+          </div>
         )}
       </div>
 
-      <div className={management.detailCard}>
-        <h2 className={management.detailCardTitle}>Product details</h2>
-        <div className={management.formGrid}>
-          <ReadonlyField label="Brand" value={orDash(listing.brand_name)} />
-          <ReadonlyField label="Model" value={orDash(listing.model)} />
-          <ReadonlyField label="Origin" value={orDash(listing.origin)} />
-          <ReadonlyField label="Origin in Bangla" value={orDash(listing.origin_bn)} />
-          <ReadonlyField label="Warranty" value={orDash(listing.warranty)} />
-          <ReadonlyField label="Warranty in Bangla" value={orDash(listing.warranty_bn)} />
-          <ReadonlyField label="Minimum order quantity" value={orDash(listing.min_order_qty)} />
-          <ReadonlyField label="Measurement unit" value={orDash(names.measurement)} />
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Product details</h2>
+          <p className={detail.cardDesc}>Ordering rules, condition and specifications.</p>
+        </div>
+        <dl className={detail.grid}>
+          <Item label="Model">{listing.model}</Item>
+          <Item label="Origin">{listing.origin}</Item>
+          <Item label="Origin in Bangla">{listing.origin_bn}</Item>
+          <Item label="Warranty">{listing.warranty}</Item>
+          <Item label="Warranty in Bangla">{listing.warranty_bn}</Item>
+          <Item label="Minimum order quantity">{listing.min_order_qty}</Item>
+          <Item label="Measurement unit">{names.measurement}</Item>
           {(listing.condition_note || listing.condition_note_bn) && (
-            <div className={management.formGridFull}>
-              <ReadonlyField label="Condition note" value={orDash(listing.condition_note)} />
-              <ReadonlyField label="Condition note in Bangla" value={orDash(listing.condition_note_bn)} />
-            </div>
-          )}
-          {hasAttributes && (
             <>
-              <p className={management.sectionDivider}>Specifications</p>
-              <dl style={{ margin: 0, display: "grid", gap: "0.25rem" }}>
-                {Object.entries(listing.attributes as Record<string, unknown>).map(([name, value]) => (
-                  <div key={name}>
-                    <dt className={management.label} style={{ display: "inline" }}>
-                      {name}:{" "}
-                    </dt>
-                    <dd style={{ display: "inline", margin: 0 }}>{String(value ?? "")}</dd>
-                  </div>
-                ))}
-              </dl>
+              <Item label="Condition note" wide>
+                {listing.condition_note}
+              </Item>
+              <Item label="Condition note in Bangla" wide>
+                {listing.condition_note_bn}
+              </Item>
             </>
           )}
-        </div>
+        </dl>
+        {hasAttributes && (
+          <div className={detail.section}>
+            <h3 className={detail.sectionTitle}>Specifications</h3>
+            <dl className={detail.grid}>
+              {Object.entries(listing.attributes as Record<string, unknown>).map(([name, value]) => (
+                <Item key={name} label={name}>
+                  {String(value ?? "")}
+                </Item>
+              ))}
+            </dl>
+          </div>
+        )}
       </div>
 
-      <div className={management.detailCard}>
-        <h2 className={management.detailCardTitle}>Place &amp; pictures</h2>
-        <div className={management.formGrid}>
-          <div className={management.formGridFull}>
-            <ReadonlyField label="Location" value={names.place || "—"} />
-          </div>
-          {listing.media.length === 0 ? (
-            <div className={management.formGridFull}>
-              <ReadonlyField label="Files" value="No pictures or files yet." />
-            </div>
-          ) : (
-            <div className={management.mediaGrid}>
-              {listing.media.map((media) => {
-                const url = resolveMediaUrl(media.media_url);
-                return (
-                  <div key={media.id} className={management.mediaTile}>
-                    <MediaPreview type={media.media_type} url={url} />
-                    <a href={url ?? undefined} target="_blank" rel="noreferrer" className={management.mediaLink}>
-                      Open
-                    </a>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Place &amp; pictures</h2>
+          <p className={detail.cardDesc}>Where it is, and the files buyers can open.</p>
         </div>
+        <dl className={detail.grid}>
+          <Item label="Location" wide>
+            {names.place}
+          </Item>
+        </dl>
+        {listing.media.length === 0 ? (
+          <p className={detail.empty}>No pictures or files yet.</p>
+        ) : (
+          <div className={management.mediaGrid} style={{ marginTop: "0.9rem" }}>
+            {listing.media.map((media) => {
+              const url = resolveMediaUrl(media.media_url);
+              return (
+                <div key={media.id} className={management.mediaTile}>
+                  <MediaPreview type={media.media_type} url={url} />
+                  <a href={url ?? undefined} target="_blank" rel="noreferrer" className={management.mediaLink}>
+                    Open
+                  </a>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </>
   );
