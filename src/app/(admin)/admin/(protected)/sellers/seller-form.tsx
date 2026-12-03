@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SellerDetail, SellerInput, SellerMediaFor, SellerStatus } from "@/lib/accounts-api";
+import { CatalogType, RateType, SellerCommissionRate } from "@/lib/admin-commission-api";
 import { EducationEntry, ExperienceEntry } from "@/lib/profile-fields";
 import { useGeographySelection } from "@/lib/use-geography-selection";
 import { FieldErrors } from "@/lib/use-managed-list";
@@ -10,6 +11,7 @@ import { EducationRepeater } from "../_shared/education-repeater";
 import { ExperienceRepeater } from "../_shared/experience-repeater";
 import { GeographyFields } from "../_shared/geography-fields";
 import { ProfilePictureField } from "../_shared/profile-picture-field";
+import { FormSection, formPageStyles as fp } from "../_shared/form-page";
 import { formatMoney, ReadonlyField } from "../_shared/readonly-field";
 import { parseTagList, TagListField } from "../_shared/tag-list-field";
 import { STATUS_LABELS, allowedAccountStatuses } from "./seller-badges";
@@ -34,9 +36,111 @@ function formatVerified(value: string | null): string {
   return value ? `Verified ${new Date(value).toLocaleDateString()}` : "Not verified";
 }
 
+const CATALOG_TYPES: { key: CatalogType; label: string }[] = [
+  { key: "product", label: "Product" },
+  { key: "service", label: "Gig" },
+  { key: "job", label: "Job" },
+];
+
+export interface CommissionRateFormValue {
+  catalog_type: CatalogType;
+  rate_type: RateType;
+  rate_value: string;
+  cap_amount: string | null;
+}
+
+interface CommissionRow {
+  enabled: boolean;
+  rate_type: RateType;
+  rate_value: string;
+  cap_amount: string;
+}
+
+function initialCommissionRows(rates?: SellerCommissionRate[]): Record<CatalogType, CommissionRow> {
+  const find = (key: CatalogType) => rates?.find((r) => r.catalog_type === key);
+  const rowFor = (key: CatalogType): CommissionRow => {
+    const existing = find(key);
+    return existing
+      ? { enabled: true, rate_type: existing.rate_type, rate_value: existing.rate_value, cap_amount: existing.cap_amount ?? "" }
+      : { enabled: false, rate_type: "percentage", rate_value: "0", cap_amount: "" };
+  };
+  return { product: rowFor("product"), service: rowFor("service"), job: rowFor("job") };
+}
+
+/** This seller's own commission-rate overrides — one row per catalog type,
+ * each either "using the platform default" (unchecked) or a rate of its own.
+ * Submitted separately from the seller record itself, via
+ * POST /commission/rates/ (see onSubmit's second argument). */
+function CommissionRatesSection({
+  rows,
+  onChange,
+}: {
+  rows: Record<CatalogType, CommissionRow>;
+  onChange: (key: CatalogType, row: CommissionRow) => void;
+}) {
+  return (
+    <div className={styles.formGrid}>
+      {CATALOG_TYPES.map(({ key, label }) => {
+        const row = rows[key];
+        return (
+          <div key={key} className={`${styles.field} ${styles.formGridFull}`} style={{ marginBottom: "0.5rem" }}>
+            <label className={styles.checkboxField}>
+              <input
+                type="checkbox"
+                checked={row.enabled}
+                onChange={(event) => onChange(key, { ...row, enabled: event.target.checked })}
+              />
+              <span>{label}: give this seller their own rate (otherwise the platform default applies)</span>
+            </label>
+            {row.enabled && (
+              <div className={styles.formGrid} style={{ marginTop: "0.5rem" }}>
+                <div className={styles.field}>
+                  <label className={styles.label}>Type</label>
+                  <select
+                    className={styles.select}
+                    value={row.rate_type}
+                    onChange={(event) => onChange(key, { ...row, rate_type: event.target.value as RateType })}
+                  >
+                    <option value="percentage">Percentage</option>
+                    <option value="fixed">Fixed</option>
+                  </select>
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.label}>Rate {row.rate_type === "percentage" ? "(%)" : "(amount)"}</label>
+                  <input
+                    className={styles.input}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={row.rate_value}
+                    onChange={(event) => onChange(key, { ...row, rate_value: event.target.value })}
+                  />
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.label}>Cap (optional)</label>
+                  <input
+                    className={styles.input}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="No cap"
+                    value={row.cap_amount}
+                    onChange={(event) => onChange(key, { ...row, cap_amount: event.target.value })}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function SellerForm({
   mode,
   initial,
+  initialCommissionRates,
   fieldErrors,
   formError,
   submitting,
@@ -45,11 +149,14 @@ export function SellerForm({
 }: {
   mode: "create" | "edit";
   initial?: SellerDetail | null;
+  /** This seller's own rate overrides, if any — fetched by the page (edit
+   * mode only; a new seller has none yet). */
+  initialCommissionRates?: SellerCommissionRate[];
   fieldErrors: FieldErrors;
   formError: string | null;
   submitting: boolean;
   onCancel: () => void;
-  onSubmit: (input: SellerInput) => void;
+  onSubmit: (input: SellerInput, commission: CommissionRateFormValue[]) => void;
 }) {
   const [includeBusinessInfo, setIncludeBusinessInfo] = useState(
     Boolean(initial?.business_info),
@@ -84,6 +191,9 @@ export function SellerForm({
   );
   const [removedMediaIds, setRemovedMediaIds] = useState<number[]>([]);
   const [newDocuments, setNewDocuments] = useState<NewDocumentRow<SellerMediaFor>[]>([]);
+  const [commissionRows, setCommissionRows] = useState<Record<CatalogType, CommissionRow>>(() =>
+    initialCommissionRows(initialCommissionRates),
+  );
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -132,13 +242,26 @@ export function SellerForm({
       input.media_file = docsWithFiles.map((doc) => doc.file as File);
     }
 
-    onSubmit(input);
+    const commission: CommissionRateFormValue[] = CATALOG_TYPES.filter(({ key }) => commissionRows[key].enabled).map(
+      ({ key }) => {
+        const row = commissionRows[key];
+        return {
+          catalog_type: key,
+          rate_type: row.rate_type,
+          rate_value: row.rate_value,
+          cap_amount: row.cap_amount.trim() === "" ? null : row.cap_amount,
+        };
+      },
+    );
+
+    onSubmit(input, commission);
   }
 
   return (
     <form onSubmit={handleSubmit}>
-      {formError && <p className={styles.errorBanner}>{formError}</p>}
+      {formError && <p className={fp.error} role="alert">{formError}</p>}
 
+      <FormSection step={1} title="Account" description="Who the seller is and how they log in.">
       <div className={styles.formGrid}>
         <ProfilePictureField
           fallbackName={initial?.name ?? "New Seller"}
@@ -244,13 +367,34 @@ export function SellerForm({
 
         {initial && (
           <>
-            <ReadonlyField label="Email" value={formatVerified(initial.email_verified_at)} />
-            <ReadonlyField label="Phone" value={formatVerified(initial.phone_verified_at)} />
+            <ReadonlyField label="Email verification" value={formatVerified(initial.email_verified_at)} />
+            <ReadonlyField label="Phone verification" value={formatVerified(initial.phone_verified_at)} />
             <ReadonlyField label="Wallet balance" value={formatMoney(initial.wallet_balance)} />
             <ReadonlyField label="Bonus balance" value={formatMoney(initial.bonus_balance)} />
           </>
         )}
 
+      </div>
+      </FormSection>
+
+      <FormSection
+        step={2}
+        title="Commission"
+        description="This seller's own commission rate, per catalog type. Leave unchecked to use the platform default."
+        optional
+      >
+        <CommissionRatesSection
+          rows={commissionRows}
+          onChange={(key, row) => setCommissionRows((current) => ({ ...current, [key]: row }))}
+        />
+      </FormSection>
+
+      <FormSection
+        step={3}
+        title="Business profile"
+        description="What the seller sells and who runs the business."
+        optional
+      >
         <label className={styles.checkboxField}>
           <input
             type="checkbox"
@@ -261,8 +405,7 @@ export function SellerForm({
         </label>
 
         {includeBusinessInfo && (
-          <>
-            <p className={styles.sectionDivider}>Business profile</p>
+          <div className={styles.formGrid} style={{ marginTop: "1rem" }}>
 
             <div className={styles.field}>
               <label className={styles.label} htmlFor="business_type">
@@ -386,10 +529,12 @@ export function SellerForm({
                 defaultValue={info?.public_email ?? ""}
               />
             </div>
-          </>
+          </div>
         )}
+      </FormSection>
 
-        <p className={styles.sectionDivider}>Address</p>
+      <FormSection step={4} title="Address" description="Where the seller is based.">
+      <div className={styles.formGrid}>
 
         <div className={`${styles.field} ${styles.formGridFull}`}>
           <label className={styles.label} htmlFor="present_address">
@@ -416,8 +561,11 @@ export function SellerForm({
         </div>
 
         <GeographyFields geo={geo} />
+      </div>
+      </FormSection>
 
-        <p className={styles.sectionDivider}>Skills &amp; interests</p>
+      <FormSection step={5} title="Skills & interests" description="Separate items with commas." optional>
+      <div className={styles.formGrid}>
 
         <TagListField
           id="skills"
@@ -434,12 +582,19 @@ export function SellerForm({
           placeholder="Comma-separated"
         />
 
-        <p className={styles.sectionDivider}>Work experience</p>
+      </div>
+      </FormSection>
+
+      <FormSection step={6} title="Work experience" description="Previous jobs and roles." optional>
         <ExperienceRepeater idPrefix="exp" value={experience} onChange={setExperience} />
+      </FormSection>
 
-        <p className={styles.sectionDivider}>Education</p>
+      <FormSection step={7} title="Education" description="Degrees and institutions." optional>
         <EducationRepeater idPrefix="edu" value={education} onChange={setEducation} />
+      </FormSection>
 
+      <FormSection step={8} title="Documents" description="NID, certificates and other files." optional>
+      <div className={styles.formGrid}>
         <DocumentsSection
           idPrefix="seller"
           existingMedia={initial?.media ?? []}
@@ -454,8 +609,12 @@ export function SellerForm({
           onChangeNewDocuments={setNewDocuments}
         />
       </div>
+      </FormSection>
 
-      <div className={styles.formActions}>
+      <div className={fp.actions}>
+        <span className={fp.actionsNote}>
+          {mode === "create" ? "A new seller starts as Verified." : "Only the fields you change are updated."}
+        </span>
         <button
           type="button"
           className={styles.cancelButton}

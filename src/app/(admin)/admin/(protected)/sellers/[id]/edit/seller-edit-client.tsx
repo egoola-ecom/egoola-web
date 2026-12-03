@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SellerDetail, SellerInput, getSeller, updateSeller } from "@/lib/accounts-api";
+import { SellerCommissionRate, listSellerRates, setSellerRate } from "@/lib/admin-commission-api";
 import { AuthError, clearSession } from "@/lib/auth";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
-import { SellerForm } from "../../seller-form";
+import { CommissionRateFormValue, SellerForm } from "../../seller-form";
+import { FormPage } from "../../../_shared/form-page";
 import styles from "../../../management.module.css";
 
 /** Seller Update page — the editable profile form, reached only via the
@@ -14,6 +16,7 @@ import styles from "../../../management.module.css";
 export function SellerEditClient({ id }: { id: number }) {
   const router = useRouter();
   const [seller, setSeller] = useState<SellerDetail | null>(null);
+  const [commissionRates, setCommissionRates] = useState<SellerCommissionRate[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -36,9 +39,12 @@ export function SellerEditClient({ id }: { id: number }) {
     setLoading(true);
     setLoadError(null);
 
-    getSeller(id)
-      .then((detail) => {
-        if (!cancelled) setSeller(detail);
+    Promise.all([getSeller(id), listSellerRates(id)])
+      .then(([detail, rates]) => {
+        if (!cancelled) {
+          setSeller(detail);
+          setCommissionRates(rates.results);
+        }
       })
       .catch((err) => {
         if (cancelled) return;
@@ -56,12 +62,21 @@ export function SellerEditClient({ id }: { id: number }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  async function handleSubmit(input: SellerInput) {
+  async function handleSubmit(input: SellerInput, commission: CommissionRateFormValue[]) {
     setSubmitting(true);
     setFieldErrors({});
     setFormError(null);
     try {
       await updateSeller(id, input);
+      const rateErrors = (
+        await Promise.allSettled(commission.map((rate) => setSellerRate({ seller: id, ...rate })))
+      ).filter((r) => r.status === "rejected");
+      if (rateErrors.length > 0) {
+        window.alert(
+          `Seller saved, but ${rateErrors.length} of ${commission.length} commission rate(s) couldn't be saved. ` +
+            "You can set them again from the seller's Commission page.",
+        );
+      }
       router.push(`/admin/sellers/${id}`);
     } catch (err) {
       if (!handleAuthError(err)) {
@@ -83,33 +98,22 @@ export function SellerEditClient({ id }: { id: number }) {
   }
 
   return (
-    <div>
-      <button
-        type="button"
-        className={styles.backLink}
-        onClick={() => router.push(`/admin/sellers/${id}`)}
-      >
-        ← Back to Seller Details
-      </button>
-
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>Update Seller</h1>
-          <p className={styles.subtitle}>{seller.name}</p>
-        </div>
-      </div>
-
-      <div className={styles.detailCard}>
-        <SellerForm
-          mode="edit"
-          initial={seller}
-          fieldErrors={fieldErrors}
-          formError={formError}
-          submitting={submitting}
-          onCancel={() => router.push(`/admin/sellers/${id}`)}
-          onSubmit={handleSubmit}
-        />
-      </div>
-    </div>
+    <FormPage
+      title="Update Seller"
+      subtitle={seller.name}
+      backLabel="Back to Seller Details"
+      onBack={() => router.push(`/admin/sellers/${id}`)}
+    >
+      <SellerForm
+        mode="edit"
+        initial={seller}
+        initialCommissionRates={commissionRates}
+        fieldErrors={fieldErrors}
+        formError={formError}
+        submitting={submitting}
+        onCancel={() => router.push(`/admin/sellers/${id}`)}
+        onSubmit={handleSubmit}
+      />
+    </FormPage>
   );
 }
