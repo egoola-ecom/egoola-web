@@ -9,16 +9,16 @@ import {
 import { FieldErrors } from "@/lib/use-managed-list";
 import {
   formatDateTime,
-  statusBadgeClass,
   statusLabel,
   statusNeedsNote,
 } from "./listing-utils";
 import styles from "../../management.module.css";
+import detail from "../../sellers/seller-detail.module.css";
 
 const DECISIONS: { status: ListingStatus; label: string; className: string }[] = [
-  { status: "approved", label: "Approve", className: styles.submitButton },
-  { status: "changes_requested", label: "Request changes", className: styles.cancelButton },
-  { status: "rejected", label: "Reject", className: styles.dangerButton },
+  { status: "approved", label: "Approve", className: `${detail.btn} ${detail.btnPrimary}` },
+  { status: "changes_requested", label: "Request changes", className: detail.btn },
+  { status: "rejected", label: "Reject", className: `${detail.btn} ${detail.btnDanger}` },
 ];
 
 /** What the panel needs: a listing or a gig has the same moderation fields. */
@@ -77,41 +77,56 @@ export function ListingModerationPanel({
   );
 
   return (
-    <div className={styles.detailCard}>
-      <h2 className={styles.detailCardTitle}>Moderation</h2>
-
-      <div className={styles.verificationCurrent}>
-        <span className={`${styles.badge} ${statusBadgeClass(listing.status)}`}>
-          {statusLabel(listing.status)}
-        </span>
-        {listing.note ? (
-          <span className={styles.secondaryText}>Latest note: {listing.note}</span>
-        ) : (
-          <span className={styles.secondaryText}>No note on the latest change.</span>
-        )}
+    <div className={detail.card}>
+      <div className={detail.cardHead}>
+        <h2 className={detail.cardTitle}>Moderation</h2>
+        <p className={detail.cardDesc}>
+          Approve this {noun}, ask the owner for changes, or reject it.
+        </p>
       </div>
 
-      <div className={styles.field} style={{ marginTop: "0.75rem" }}>
-        <label className={styles.label} htmlFor="moderation-note">
-          Note (required to reject or request changes)
+      <div className={detail.summary} style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 2fr)" }}>
+        <div className={detail.summaryItem}>
+          <span className={detail.statLabel}>Current status</span>
+          <span className={`${detail.badge} ${listingBadge(listing.status)}`}>
+            {statusLabel(listing.status)}
+          </span>
+        </div>
+        <div className={detail.summaryItem}>
+          <span className={detail.statLabel}>Latest note</span>
+          <span style={{ color: listing.note ? "#1f2a24" : "#9aa9a0" }}>
+            {listing.note ?? "No note on the latest change."}
+          </span>
+        </div>
+      </div>
+
+      <div>
+        <label className={detail.fieldLabel} htmlFor="moderation-note">
+          Note
         </label>
         <textarea
           id="moderation-note"
-          className={styles.textarea}
+          className={detail.textarea}
+          style={{ marginTop: 0 }}
           value={note}
           onChange={(event) => setNote(event.target.value)}
+          placeholder="Required to reject or request changes. The owner sees it."
         />
         {(fieldErrors.note?.[0] || fieldErrors.status?.[0]) && (
-          <p className={styles.fieldError}>{fieldErrors.note?.[0] ?? fieldErrors.status?.[0]}</p>
+          <p className={detail.fieldError}>{fieldErrors.note?.[0] ?? fieldErrors.status?.[0]}</p>
         )}
-        <p className={styles.fieldHint}>
+        <p className={detail.hint}>
           The note is saved with the status change. Choosing the status the {noun} already has
           changes nothing.
         </p>
       </div>
-      {shownError && <p className={styles.errorBanner}>{shownError}</p>}
+      {shownError && (
+        <p className={detail.error} role="alert" style={{ marginTop: "1rem" }}>
+          {shownError}
+        </p>
+      )}
 
-      <div className={styles.formActions} style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.6rem", marginTop: "1.1rem" }}>
         {DECISIONS.map((decision) => (
           <button
             key={decision.status}
@@ -123,7 +138,7 @@ export function ListingModerationPanel({
             {decision.label}
           </button>
         ))}
-        <span className={styles.secondaryText}>or move back to</span>
+        <span style={{ marginLeft: "auto", color: "#78897f" }}>or move back to</span>
         <select
           className={styles.filterSelect}
           aria-label={`Move this ${noun} back to`}
@@ -145,39 +160,56 @@ export function ListingModerationPanel({
         </select>
       </div>
 
-      <h3 className={styles.detailCardSubtitle}>Status change history</h3>
-      {logs.length === 0 ? (
-        <p className={styles.stateRow}>No history yet.</p>
-      ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>When</th>
-                <th>Status</th>
-                <th>Note</th>
-                <th>Changed by</th>
-              </tr>
-            </thead>
-            <tbody>
-              {logs.map((log) => (
-                <tr key={log.id}>
-                  <td className={styles.codeText}>{formatDateTime(log.created_at)}</td>
-                  <td>
-                    <span className={`${styles.badge} ${statusBadgeClass(log.status)}`}>
-                      {statusLabel(log.status)}
-                    </span>
-                  </td>
-                  <td className={styles.secondaryText}>{log.note ?? "—"}</td>
-                  <td className={styles.secondaryText}>
-                    {log.creator_name} ({log.creator_type})
-                  </td>
+      <div className={detail.section}>
+        <h3 className={detail.sectionTitle}>Status history</h3>
+        {logs.length === 0 ? (
+          <p className={detail.empty}>No history yet.</p>
+        ) : (
+          <div className={detail.tableWrap}>
+            <table className={detail.table}>
+              <thead>
+                <tr>
+                  <th>When</th>
+                  <th>Status</th>
+                  <th>Note</th>
+                  <th>Changed by</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {logs.map((log) => (
+                  <tr key={log.id}>
+                    <td style={{ whiteSpace: "nowrap" }}>{formatDateTime(log.created_at)}</td>
+                    <td>
+                      <span className={`${detail.badge} ${listingBadge(log.status)}`}>
+                        {statusLabel(log.status)}
+                      </span>
+                    </td>
+                    <td>{log.note ?? <span className={detail.muted}>—</span>}</td>
+                    <td>
+                      {log.creator_name} <span className={detail.muted}>({log.creator_type})</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
+}
+
+function listingBadge(status: ListingStatus): string {
+  switch (status) {
+    case "approved":
+      return detail.bGreen;
+    case "pending":
+      return detail.bAmber;
+    case "rejected":
+      return detail.bRed;
+    case "changes_requested":
+      return detail.bBlue;
+    default:
+      return detail.bGray;
+  }
 }

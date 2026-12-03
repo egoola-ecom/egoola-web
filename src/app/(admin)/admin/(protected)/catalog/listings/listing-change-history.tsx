@@ -5,6 +5,7 @@ import { resolveMediaUrl } from "@/lib/env";
 import { ListingInfoChangeLog } from "@/lib/listing-api";
 import { formatAmount, formatDateTime } from "./listing-utils";
 import styles from "../../management.module.css";
+import detail from "../../sellers/seller-detail.module.css";
 
 const KEY_LABELS: Record<string, string> = {
   title: "Title",
@@ -410,8 +411,11 @@ function ChangeBlock({
  * history) and neither is stock. */
 export function ListingChangeHistory({ logs }: { logs: ListingInfoChangeLog[] }) {
   return (
-    <div className={styles.detailCard}>
-      <h2 className={styles.detailCardTitle}>Content change history</h2>
+    <div className={detail.card}>
+      <div className={detail.cardHead}>
+        <h2 className={detail.cardTitle}>Content change history</h2>
+        <p className={detail.cardDesc}>Every edit, newest first. Status changes are in Moderation.</p>
+      </div>
       {logs.length === 0 ? (
         <p className={styles.stateRow}>No content changes yet.</p>
       ) : (

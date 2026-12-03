@@ -7,7 +7,6 @@ import { MediaPreview } from "@/components/media-preview";
 import { resolveMediaUrl } from "@/lib/env";
 import { ListingCore, ListingDetail } from "@/lib/listing-api";
 import { listAllMeasurements } from "@/lib/measurement-api";
-import { ReadonlyField } from "../../_shared/readonly-field";
 import { useResolvedLocation } from "../../_shared/use-resolved-location";
 import {
   PriceDisplay,
@@ -18,6 +17,7 @@ import {
 } from "./listing-utils";
 import { discountStatus } from "./sku-model";
 import styles from "../../management.module.css";
+import detail from "../../sellers/seller-detail.module.css";
 
 /** Names for the ids a listing carries — category chain, measurement unit
  * and owner — fetched once per listing. Each stays null until it resolves. */
@@ -77,8 +77,14 @@ function useListingNames(listing: ListingDetail) {
   return { category, measurement, owner };
 }
 
-function orDash(value: string | number | null | undefined): string {
-  return value == null || value === "" ? "—" : String(value);
+function Item({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
+  const empty = children === "" || children == null;
+  return (
+    <div className={`${detail.item} ${wide ? detail.gridWide : ""}`}>
+      <dt>{label}</dt>
+      <dd>{empty ? <span className={detail.muted}>—</span> : children}</dd>
+    </div>
+  );
 }
 
 /** What a price tier covers: the whole listing, or one of its SKUs. */
@@ -197,68 +203,84 @@ export function ListingProfileView({ listing }: { listing: ListingDetail }) {
 
   return (
     <>
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Overview</h2>
-        <div className={styles.formGrid}>
-          <ReadonlyField label="Listing format" value={listingTypeLabel(listing.listing_type)} />
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Category" value={names.category ?? `#${listing.category}`} />
-          </div>
-          <ReadonlyField label="Owner" value={ownerText} />
-          <ReadonlyField
-            label="Posted as"
-            value={
-              POSTED_BY_ROLE_OPTIONS.find((opt) => opt.value === listing.posted_by_role)?.label ??
-              "—"
-            }
-          />
-          <ReadonlyField label="Brand" value={orDash(listing.brand_name)} />
-          <ReadonlyField label="Model" value={orDash(listing.model)} />
-          <ReadonlyField label="Origin" value={orDash(listing.origin)} />
-          <ReadonlyField label="Origin (Bangla)" value={orDash(listing.origin_bn)} />
-          <ReadonlyField label="Warranty" value={orDash(listing.warranty)} />
-          <ReadonlyField label="Warranty (Bangla)" value={orDash(listing.warranty_bn)} />
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Title (Bangla)" value={orDash(listing.title_bn)} />
-          </div>
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Description" value={listing.description} />
-          </div>
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Description (Bangla)" value={orDash(listing.description_bn)} />
-          </div>
-          <ReadonlyField label="Slug" value={listing.slug} />
-          <ReadonlyField label="Created" value={formatDateTime(listing.created_at)} />
-          <ReadonlyField
-            label="Sent for review"
-            value={listing.requested_at ? formatDateTime(listing.requested_at) : "— (admin listing)"}
-          />
-          <ReadonlyField label="Last updated" value={formatDateTime(listing.updated_at)} />
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Overview</h2>
+          <p className={detail.cardDesc}>Who owns this product and what it is.</p>
+        </div>
+        <dl className={detail.grid}>
+          <Item label="Listing format">{listingTypeLabel(listing.listing_type)}</Item>
+          <Item label="Owner">{ownerText}</Item>
+          <Item label="Posted as">
+            {POSTED_BY_ROLE_OPTIONS.find((opt) => opt.value === listing.posted_by_role)?.label}
+          </Item>
+          <Item label="Category" wide>
+            {names.category ?? `#${listing.category}`}
+          </Item>
+          <Item label="Brand">{listing.brand_name}</Item>
+          <Item label="Model">{listing.model}</Item>
+          <Item label="Origin">{listing.origin}</Item>
+          <Item label="Warranty">{listing.warranty}</Item>
+          {listing.origin_bn && <Item label="Origin (Bangla)">{listing.origin_bn}</Item>}
+          {listing.warranty_bn && <Item label="Warranty (Bangla)">{listing.warranty_bn}</Item>}
+        </dl>
+
+        <div className={detail.section}>
+          <h3 className={detail.sectionTitle}>Content</h3>
+          <dl className={detail.grid}>
+            {listing.title_bn && (
+              <Item label="Title (Bangla)" wide>
+                {listing.title_bn}
+              </Item>
+            )}
+            <Item label="Description" wide>
+              <span style={{ whiteSpace: "pre-line", fontWeight: 400 }}>{listing.description}</span>
+            </Item>
+            {listing.description_bn && (
+              <Item label="Description (Bangla)" wide>
+                <span style={{ whiteSpace: "pre-line", fontWeight: 400 }}>{listing.description_bn}</span>
+              </Item>
+            )}
+          </dl>
+        </div>
+
+        <div className={detail.section}>
+          <h3 className={detail.sectionTitle}>Record</h3>
+          <dl className={detail.grid}>
+            <Item label="Slug">{listing.slug}</Item>
+            <Item label="Created">{formatDateTime(listing.created_at)}</Item>
+            <Item label="Last updated">{formatDateTime(listing.updated_at)}</Item>
+            <Item label="Sent for review">
+              {listing.requested_at ? formatDateTime(listing.requested_at) : "Admin listing, not reviewed"}
+            </Item>
+          </dl>
         </div>
       </div>
 
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Pricing &amp; stock</h2>
-        <div className={styles.formGrid}>
-          <div className={styles.field}>
-            <span className={styles.label}>From price (cheapest active SKU)</span>
-            <p className={styles.readonlyValue}>
-              <PriceDisplay
-                price={listing.price}
-                discountedPrice={listing.discounted_price}
-                currency={listing.currency}
-              />
-            </p>
-          </div>
-          <ReadonlyField label="Currency" value={listing.currency} />
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Pricing &amp; stock</h2>
+          <p className={detail.cardDesc}>Prices, SKUs and quantity discounts.</p>
+        </div>
+        <dl className={detail.grid}>
+          <Item label="Starting price (cheapest active SKU)">
+            <PriceDisplay
+              price={listing.price}
+              discountedPrice={listing.discounted_price}
+              currency={listing.currency}
+            />
+          </Item>
+          <Item label="Currency">{listing.currency}</Item>
+        </dl>
+
+        <div className={detail.section}>
+          <h3 className={detail.sectionTitle}>SKUs</h3>
+          <SkuTable listing={listing} />
         </div>
 
-        <h3 className={styles.detailCardSubtitle}>SKUs</h3>
-        <SkuTable listing={listing} />
-
         {listing.price_tiers.length > 0 && (
-          <>
-            <h3 className={styles.detailCardSubtitle}>Price tiers</h3>
+          <div className={detail.section}>
+            <h3 className={detail.sectionTitle}>Price tiers</h3>
             <div className={styles.tableWrap}>
               <table className={styles.table}>
                 <thead>
@@ -288,58 +310,68 @@ export function ListingProfileView({ listing }: { listing: ListingDetail }) {
                 </tbody>
               </table>
             </div>
-          </>
+          </div>
         )}
       </div>
 
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Product details</h2>
-        <div className={styles.formGrid}>
-          <ReadonlyField label="Minimum order quantity" value={orDash(listing.min_order_qty)} />
-          <ReadonlyField
-            label="Measurement unit"
-            value={listing.measurement == null ? "—" : (names.measurement ?? `#${listing.measurement}`)}
-          />
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Condition note" value={orDash(listing.condition_note)} />
-          </div>
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Condition note (Bangla)" value={orDash(listing.condition_note_bn)} />
-          </div>
-          {hasAttributes && (
-            <>
-              <p className={styles.sectionDivider}>Attributes</p>
-              <pre className={styles.preBlock}>{JSON.stringify(listing.attributes, null, 2)}</pre>
-            </>
-          )}
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Product details</h2>
+          <p className={detail.cardDesc}>Ordering rules, condition and attributes.</p>
         </div>
+        <dl className={detail.grid}>
+          <Item label="Minimum order quantity">{listing.min_order_qty}</Item>
+          <Item label="Measurement unit">
+            {listing.measurement == null ? "" : (names.measurement ?? `#${listing.measurement}`)}
+          </Item>
+          <Item label="Condition note" wide>
+            {listing.condition_note}
+          </Item>
+          {listing.condition_note_bn && (
+            <Item label="Condition note (Bangla)" wide>
+              {listing.condition_note_bn}
+            </Item>
+          )}
+        </dl>
+        {hasAttributes && (
+          <div className={detail.section}>
+            <h3 className={detail.sectionTitle}>Attributes</h3>
+            <pre className={styles.preBlock}>{JSON.stringify(listing.attributes, null, 2)}</pre>
+          </div>
+        )}
       </div>
 
-      <div className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Location &amp; media</h2>
-        <div className={styles.formGrid}>
-          <div className={styles.formGridFull}>
-            <ReadonlyField label="Location" value={location || "—"} />
-          </div>
+      <div className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Location &amp; media</h2>
+          <p className={detail.cardDesc}>Where it is and the files attached to it.</p>
+        </div>
+        <dl className={detail.grid}>
+          <Item label="Location" wide>
+            {location}
+          </Item>
+        </dl>
+        <div className={detail.section}>
+          <h3 className={detail.sectionTitle}>Media</h3>
           {listing.media.length === 0 ? (
-            <div className={styles.formGridFull}>
-              <ReadonlyField label="Media" value="No media uploaded." />
-            </div>
+            <p className={detail.empty}>No media uploaded.</p>
           ) : (
-            <div className={styles.mediaGrid}>
+            <div className={detail.docGrid}>
               {listing.media.map((media) => {
                 const url = resolveMediaUrl(media.media_url);
                 return (
-                  <div key={media.id} className={styles.mediaTile}>
-                    <MediaPreview type={media.media_type} url={url} />
-                    <a
-                      href={url ?? undefined}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={styles.mediaLink}
-                    >
-                      Open
+                  <div key={media.id} className={detail.docCard}>
+                    <a className={detail.docPreview} href={url ?? undefined} target="_blank" rel="noreferrer">
+                      <MediaPreview type={media.media_type} url={url} />
                     </a>
+                    <div className={detail.docFoot}>
+                      <span className={detail.docLabel} style={{ textTransform: "capitalize" }}>
+                        {media.media_type}
+                      </span>
+                      <a href={url ?? undefined} target="_blank" rel="noreferrer" className={detail.docLink}>
+                        Open ↗
+                      </a>
+                    </div>
                   </div>
                 );
               })}
