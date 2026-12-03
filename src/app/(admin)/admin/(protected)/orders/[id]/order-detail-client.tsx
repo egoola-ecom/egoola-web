@@ -20,49 +20,10 @@ import { placeText } from "@/lib/buyer/buyer-addresses-api";
 import { canMarkPaid, type SellerOrderStatus } from "@/lib/seller-order-api";
 import { parseFieldErrors } from "@/lib/use-managed-list";
 import { actorLabel, formatDateTime } from "../../_shared/buyer-cell";
-import { ReadonlyField, formatMoney } from "../../_shared/readonly-field";
+import { formatMoney } from "../../_shared/readonly-field";
 import styles from "../../management.module.css";
-
-function Timeline({
-  rows,
-  labels,
-  testId,
-}: {
-  rows: { id: number; previous_status: string | null; current_status: string; reason?: string | null; notes?: string | null; creator_name: string | null; creator_type: string | null; created_at: string }[];
-  labels: Record<string, string>;
-  testId: string;
-}) {
-  // Newest first, whatever order the server sent.
-  const sorted = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
-  if (sorted.length === 0) return <p className={styles.secondaryText}>No history yet.</p>;
-  return (
-    <ul className={styles.changeLog} data-testid={testId}>
-      {sorted.map((row) => (
-        <li key={row.id} className={styles.changeRow} data-testid={`${testId}-row`}>
-          <div className={styles.changeHead}>
-            <strong>{labels[row.current_status] ?? row.current_status}</strong>
-            {row.previous_status && (
-              <span className={styles.secondaryText}>from {labels[row.previous_status] ?? row.previous_status}</span>
-            )}
-            <span className={styles.secondaryText}>
-              {formatDateTime(row.created_at)} · {actorLabel(row.creator_name, row.creator_type)}
-            </span>
-          </div>
-          {row.reason && (
-            <div className={styles.changeBody}>
-              <span>Reason: {row.reason}</span>
-            </div>
-          )}
-          {row.notes && (
-            <div className={styles.changeBody}>
-              <span>Note: {row.notes}</span>
-            </div>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
+import detail from "../../sellers/seller-detail.module.css";
+import { Item, Timeline } from "../../_shared/detail-parts";
 
 function errorText(err: unknown): string {
   if (err instanceof ApiError && err.status === 403) return "You are not allowed to change this order.";
@@ -185,56 +146,78 @@ export function OrderDetailClient({ id }: { id: number }) {
 
   const a = order.address;
   const askReason = target === "rejected" || target === "cancelled";
-  const reasonShown =
-    order.rejected_reason || order.cancelled_reason
-      ? [
-          order.rejected_reason ? `Rejected reason: ${order.rejected_reason}` : null,
-          order.cancelled_reason ? `Cancelled reason: ${order.cancelled_reason}` : null,
-        ].filter(Boolean)
-      : [];
+  const reasonShown = [
+    order.rejected_reason ? `Rejected reason: ${order.rejected_reason}` : null,
+    order.cancelled_reason ? `Cancelled reason: ${order.cancelled_reason}` : null,
+  ].filter(Boolean);
+  const backTo = order.order_type === "service" ? "/admin/orders/gigs" : "/admin/orders";
+  const typeLabel = order.order_type === "service" ? "Gig" : order.order_type === "product" ? "Product" : order.order_type;
 
   return (
-    <div>
-      <button type="button" className={styles.backLink} onClick={() => router.push(order?.order_type === "service" ? "/admin/orders/gigs" : "/admin/orders")}>
+    <div className={detail.page}>
+      <button type="button" className={detail.back} onClick={() => router.push(backTo)}>
         ← Back to Orders
       </button>
 
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>Order #{order.id}</h1>
-          <p className={styles.subtitle}>
-            {order.order_type === "service" ? "Gig" : order.order_type === "product" ? "Product" : order.order_type} order · placed {formatDateTime(order.created_at)}
-          </p>
-          <div className={styles.detailBadgeRow}>
+      <header className={detail.header}>
+        <span className={detail.avatar} style={{ borderRadius: 16 }}>
+          🧾
+        </span>
+        <div className={detail.headerMain}>
+          <h1 className={detail.name}>Order #{order.id}</h1>
+          <div className={detail.contact}>
+            {typeLabel} order · placed {formatDateTime(order.created_at)}
+          </div>
+          <div className={detail.badges}>
             <OrderStatusBadge status={order.status} />
-            <span className={styles.secondaryText}>Payment</span>
             <PaymentStatusBadge status={order.payment_status} />
           </div>
+        </div>
+      </header>
+
+      <div className={detail.stats}>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Payable</p>
+          <p className={detail.statValue}>{formatMoney(order.payable)}</p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Items</p>
+          <p className={detail.statValue}>{order.items.length}</p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Expected delivery</p>
+          <p className={detail.statValue} style={{ fontSize: "1rem" }}>
+            {order.expected_delivery_at ? formatDateTime(order.expected_delivery_at) : "—"}
+          </p>
         </div>
       </div>
 
       {saved && (
-        <p className={styles.noticeBanner} role="status" data-testid="order-saved">
+        <p className={detail.notice} role="status" data-testid="order-saved">
           {saved}
         </p>
       )}
       {reasonShown.length > 0 && (
-        <div className={styles.noticeBanner} data-testid="order-reason">
-          {reasonShown.map((line) => (
-            <div key={line}>{line}</div>
-          ))}
+        <div className={detail.banner} data-testid="order-reason">
+          <span>
+            {reasonShown.map((line) => (
+              <div key={line}>{line}</div>
+            ))}
+          </span>
         </div>
       )}
 
-      <section className={styles.detailCard} data-testid="order-override">
-        <h2 className={styles.detailCardTitle}>Change status</h2>
-        <p className={styles.fieldHint}>
-          An admin can move an order to any status from any status, forwards or backwards. Use it to fix a mistake or
-          settle a dispute. Every move is kept in the history.
-        </p>
-        <div className={styles.formGrid}>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="order-target">
+      <section className={detail.card} data-testid="order-override">
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Change status</h2>
+          <p className={detail.cardDesc}>
+            An admin can move an order to any status from any status, forwards or backwards. Use it to
+            fix a mistake or settle a dispute. Every move is kept in the history.
+          </p>
+        </div>
+        <div className={detail.inlineRow}>
+          <div style={{ minWidth: "14rem" }}>
+            <label className={detail.fieldLabel} htmlFor="order-target">
               New status
             </label>
             <select
@@ -251,8 +234,8 @@ export function OrderDetailClient({ id }: { id: number }) {
             </select>
           </div>
           {askReason && (
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="order-reason-input">
+            <div style={{ flex: 1, minWidth: "16rem" }}>
+              <label className={detail.fieldLabel} htmlFor="order-reason-input">
                 Reason (optional, but please give one)
               </label>
               <textarea
@@ -265,11 +248,9 @@ export function OrderDetailClient({ id }: { id: number }) {
               />
             </div>
           )}
-        </div>
-        <div className={styles.formActions}>
           <button
             type="button"
-            className={styles.submitButton}
+            className={`${detail.btn} ${detail.btnPrimary}`}
             data-testid="apply-status"
             disabled={target === order.status || busy}
             onClick={() => {
@@ -283,110 +264,144 @@ export function OrderDetailClient({ id }: { id: number }) {
         </div>
       </section>
 
-      <section className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>People</h2>
-        <div className={styles.formGrid}>
-          <div data-testid="order-buyer">
-            <span className={styles.label}>Buyer</span>
+      <section className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>People</h2>
+          <p className={detail.cardDesc}>Who bought and who sells.</p>
+        </div>
+        <div className={detail.pair}>
+          <div className={detail.person} data-testid="order-buyer">
+            <div className={detail.personRole}>Buyer</div>
             {order.buyer ? (
               <>
-                <p className={styles.primaryText}>
+                <div className={detail.personName}>
                   <Link href={`/admin/buyers/${order.buyer.id}`}>{order.buyer.name}</Link>
-                </p>
-                <p className={styles.secondaryText}>
+                </div>
+                <div className={detail.personMeta}>
                   {[order.buyer.phone, order.buyer.email].filter(Boolean).join(" · ") || "—"}
-                  {" · "}Wallet {formatMoney(order.buyer.wallet_balance)} · Account {order.buyer.status}
-                </p>
-                <p>
-                  <Link href={`/admin/orders?buyer=${order.buyer.id}`}>All orders of this buyer</Link>
-                </p>
+                </div>
+                <div className={detail.personMeta}>
+                  Wallet {formatMoney(order.buyer.wallet_balance)} · Account {order.buyer.status}
+                </div>
+                <Link href={`/admin/orders?buyer=${order.buyer.id}`} className={detail.personLink}>
+                  All orders of this buyer →
+                </Link>
               </>
             ) : (
-              <p className={styles.secondaryText}>—</p>
+              <div className={detail.personMeta}>—</div>
             )}
           </div>
-          <div data-testid="order-seller">
-            <span className={styles.label}>Seller</span>
+          <div className={detail.person} data-testid="order-seller">
+            <div className={detail.personRole}>Seller</div>
             {order.seller ? (
               <>
-                <p className={styles.primaryText}>
+                <div className={detail.personName}>
                   <Link href={`/admin/sellers/${order.seller.id}`}>{order.seller.name}</Link>
-                </p>
-                <p className={styles.secondaryText}>{order.seller.phone ?? "—"}</p>
-                <p>
-                  <Link href={`/admin/orders?seller=${order.seller.id}`}>All orders of this seller</Link>
-                </p>
+                </div>
+                <div className={detail.personMeta}>{order.seller.phone ?? "—"}</div>
+                <Link href={`/admin/orders?seller=${order.seller.id}`} className={detail.personLink}>
+                  All orders of this seller →
+                </Link>
               </>
             ) : (
-              <p className={styles.secondaryText}>Sold by Egoola</p>
+              <div className={detail.personName}>Sold by Egoola</div>
             )}
           </div>
         </div>
       </section>
 
-      <section className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Items</h2>
-        <div className={styles.tableWrap}>
-          <table className={styles.table} data-testid="order-items">
+      <section className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Items</h2>
+          <p className={detail.cardDesc}>What was ordered, as priced at the time.</p>
+        </div>
+        <div className={detail.tableWrap}>
+          <table className={detail.table} data-testid="order-items">
             <thead>
               <tr>
                 <th>Item</th>
                 <th>Price</th>
                 <th>{order.order_type === "service" ? "Duration" : "Qty"}</th>
-                <th>Total</th>
+                <th style={{ textAlign: "right" }}>Total</th>
               </tr>
             </thead>
             <tbody>
               {order.items.map((item) => (
                 <tr key={item.id} data-testid="order-item">
-                  <td className={styles.primaryText}>
-                    {item.title_snapshot}
-                    <div className={styles.secondaryText}>listing #{item.listing}</div>
+                  <td>
+                    <div style={{ fontWeight: 600 }}>{item.title_snapshot}</div>
+                    <div className={detail.muted}>listing #{item.listing}</div>
                   </td>
                   <td>
                     {formatMoney(item.price_snapshot)}
                     {itemRateUnit(item)}
                   </td>
                   <td>{itemAmountText(item)}</td>
-                  <td>{formatMoney(item.subtotal)}</td>
+                  <td style={{ textAlign: "right", fontWeight: 600 }}>{formatMoney(item.subtotal)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div className={styles.formGrid} data-testid="order-money" style={{ marginTop: "0.9rem" }}>
-          <ReadonlyField label="Total (before discount)" value={formatMoney(order.total)} />
-          <ReadonlyField label="Subtotal" value={formatMoney(order.subtotal)} />
-          <ReadonlyField label="Delivery" value={formatMoney(order.delivery_cost)} />
-          <ReadonlyField label="Discount" value={formatMoney(order.discount)} />
-          <ReadonlyField label="Payable" value={formatMoney(order.payable)} />
+        <div className={detail.totals} data-testid="order-money">
+          <div className={detail.totalRow}>
+            <span>Total (before discount)</span>
+            <span>{formatMoney(order.total)}</span>
+          </div>
+          <div className={detail.totalRow}>
+            <span>Subtotal</span>
+            <span>{formatMoney(order.subtotal)}</span>
+          </div>
+          <div className={detail.totalRow}>
+            <span>Delivery</span>
+            <span>{formatMoney(order.delivery_cost)}</span>
+          </div>
+          <div className={detail.totalRow}>
+            <span>Discount</span>
+            <span>− {formatMoney(order.discount)}</span>
+          </div>
+          <div className={`${detail.totalRow} ${detail.totalRowStrong}`}>
+            <span>Payable</span>
+            <span>{formatMoney(order.payable)}</span>
+          </div>
         </div>
       </section>
 
       {a && (
-        <section className={styles.detailCard} data-testid="order-address">
-          <h2 className={styles.detailCardTitle}>Delivery address</h2>
-          <div className={styles.formGrid}>
-            <ReadonlyField label="Recipient" value={a.name} />
-            <ReadonlyField label="Phone" value={a.phone} />
-            <div className={styles.formGridFull}>
-              <ReadonlyField label="Address" value={[a.address_line1, a.address_line2].filter(Boolean).join(", ")} />
-            </div>
-            <ReadonlyField label="Area" value={placeText(a) || "—"} />
-            <ReadonlyField label="Zip" value={a.zip ?? "—"} />
+        <section className={detail.card} data-testid="order-address">
+          <div className={detail.cardHead}>
+            <h2 className={detail.cardTitle}>Delivery address</h2>
+            <p className={detail.cardDesc}>Where the order goes.</p>
           </div>
+          <dl className={detail.grid}>
+            <Item label="Recipient">{a.name}</Item>
+            <Item label="Phone">{a.phone}</Item>
+            <Item label="Zip">{a.zip ?? ""}</Item>
+            <Item label="Address" wide>
+              {[a.address_line1, a.address_line2].filter(Boolean).join(", ")}
+            </Item>
+            <Item label="Area" wide>
+              {placeText(a)}
+            </Item>
+          </dl>
         </section>
       )}
 
       {order.payments.length > 0 && (
-        <section className={styles.detailCard} data-testid="order-payments">
-          <div className={styles.pageHeading} style={{ marginBottom: 0 }}>
-            <h2 className={styles.detailCardTitle}>Payments</h2>
-            <div className={styles.rowActions}>
+        <section className={detail.card} data-testid="order-payments">
+          <div
+            className={detail.cardHead}
+            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}
+          >
+            <div>
+              <h2 className={detail.cardTitle}>Payments</h2>
+              <p className={detail.cardDesc}>Money collected for this order.</p>
+            </div>
+            <div style={{ display: "flex", gap: "0.5rem" }}>
               {canMarkPaid(order) && (
                 <button
                   type="button"
-                  className={styles.actionButton}
+                  className={`${detail.btn} ${detail.btnPrimary}`}
                   data-testid="mark-paid"
                   onClick={() => {
                     setPaymentError(null);
@@ -399,7 +414,7 @@ export function OrderDetailClient({ id }: { id: number }) {
               {order.payment_status === "paid" && (
                 <button
                   type="button"
-                  className={styles.actionButtonDanger}
+                  className={`${detail.btn} ${detail.btnOutlineDanger}`}
                   data-testid="revert-to-due"
                   onClick={() => {
                     setPaymentError(null);
@@ -412,44 +427,48 @@ export function OrderDetailClient({ id }: { id: number }) {
               )}
             </div>
           </div>
-          {order.payments.map((payment, index) => (
-            <div
-              key={payment.id}
-              data-testid="order-payment-row"
-              style={index > 0 ? { marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid var(--brand-border)" } : undefined}
-            >
-              <div className={styles.formGrid}>
-                <ReadonlyField label="Method" value={payment.method} />
-                <ReadonlyField label="Amount" value={formatMoney(payment.amount)} />
-                <div className={styles.field}>
-                  <span className={styles.label}>Status</span>
-                  <p className={styles.readonlyValue}>
-                    <PaymentStatusBadge status={payment.status} />
-                  </p>
-                </div>
+          {order.payments.map((payment) => (
+            <div key={payment.id} className={detail.subCard} data-testid="order-payment-row">
+              <dl className={detail.grid}>
+                <Item label="Method">{payment.method}</Item>
+                <Item label="Amount">{formatMoney(payment.amount)}</Item>
+                <Item label="Status">
+                  <PaymentStatusBadge status={payment.status} />
+                </Item>
+              </dl>
+              <div className={detail.section} style={{ marginTop: "1.1rem", paddingTop: "1.1rem" }}>
+                <h3 className={detail.sectionTitle}>Payment history</h3>
+                <Timeline
+                  rows={payment.status_histories}
+                  labels={PAYMENT_STATUS_LABEL}
+                  testId={`payment-timeline-${payment.id}`}
+                />
               </div>
-              <h3 className={styles.detailCardSubtitle}>Payment history</h3>
-              <Timeline rows={payment.status_histories} labels={PAYMENT_STATUS_LABEL} testId={`payment-timeline-${payment.id}`} />
             </div>
           ))}
         </section>
       )}
 
-      <section className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Order history</h2>
+      <section className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Order history</h2>
+          <p className={detail.cardDesc}>Every status change, newest first.</p>
+        </div>
         <Timeline rows={order.status_histories} labels={ORDER_STATUS_LABEL} testId="order-timeline" />
       </section>
 
-      <section className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Record</h2>
-        <div className={styles.formGrid} data-testid="order-audit">
-          <ReadonlyField label="Created" value={formatDateTime(order.created_at)} />
-          <ReadonlyField label="Created by" value={actorLabel(order.creator_name, order.creator_type)} />
-          <ReadonlyField label="Last changed" value={formatDateTime(order.updated_at)} />
-          <ReadonlyField label="Changed by" value={actorLabel(order.updater_name, order.updater_type)} />
-          <ReadonlyField label="Expected delivery" value={formatDateTime(order.expected_delivery_at)} />
-          <ReadonlyField label="Completed" value={formatDateTime(order.completed_at)} />
+      <section className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Record</h2>
         </div>
+        <dl className={detail.grid} data-testid="order-audit">
+          <Item label="Created">{formatDateTime(order.created_at)}</Item>
+          <Item label="Created by">{actorLabel(order.creator_name, order.creator_type)}</Item>
+          <Item label="Last changed">{formatDateTime(order.updated_at)}</Item>
+          <Item label="Changed by">{actorLabel(order.updater_name, order.updater_type)}</Item>
+          <Item label="Expected delivery">{order.expected_delivery_at ? formatDateTime(order.expected_delivery_at) : ""}</Item>
+          <Item label="Completed">{order.completed_at ? formatDateTime(order.completed_at) : ""}</Item>
+        </dl>
       </section>
 
       {confirming && (

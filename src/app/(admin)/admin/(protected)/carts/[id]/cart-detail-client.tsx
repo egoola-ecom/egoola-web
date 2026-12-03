@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import { CartDetail, CartLine, getCart } from "@/lib/admin-carts-api";
 import { AuthError, clearSession } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
-import { BuyerCell, ListingThumb, actorLabel, formatDateTime } from "../../_shared/buyer-cell";
-import { ReadonlyField, formatMoney } from "../../_shared/readonly-field";
+import { ListingThumb, actorLabel, formatDateTime } from "../../_shared/buyer-cell";
+import { formatMoney } from "../../_shared/readonly-field";
 import styles from "../../management.module.css";
+import detail from "../../sellers/seller-detail.module.css";
+import { Item } from "../../_shared/detail-parts";
 
 /** Colour and size when there are any, else the SKU code. */
 function variantOf(line: CartLine): string {
@@ -60,61 +62,104 @@ export function CartDetailClient({ id }: { id: number }) {
   }
 
   const isService = cart.cart_type === "service";
+  const unavailable = cart.items.filter((line) => !line.available).length;
 
   return (
-    <div>
-      <button type="button" className={styles.backLink} onClick={() => router.push("/admin/carts")}>
+    <div className={detail.page}>
+      <button type="button" className={detail.back} onClick={() => router.push("/admin/carts")}>
         ← Back to Carts
       </button>
 
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>Cart #{cart.id}</h1>
-          <div className={styles.detailBadgeRow}>
-            <span className={`${styles.badge} ${styles.badgeBlue}`}>{cart.cart_type}</span>
-            <span
-              className={`${styles.badge} ${cart.is_active ? styles.badgeGreen : styles.badgeGray}`}
-            >
+      <header className={detail.header}>
+        <span className={detail.avatar} style={{ borderRadius: 16 }}>
+          🛒
+        </span>
+        <div className={detail.headerMain}>
+          <h1 className={detail.name}>Cart #{cart.id}</h1>
+          <div className={detail.contact}>
+            <span>
+              {cart.buyer.name} · {cart.buyer.phone}
+            </span>
+          </div>
+          <div className={detail.badges}>
+            <span className={`${detail.badge} ${detail.bBlue}`} style={{ textTransform: "capitalize" }}>
+              {cart.cart_type}
+            </span>
+            <span className={`${detail.badge} ${cart.is_active ? detail.bGreen : detail.bGray}`}>
               {cart.is_active ? "Open" : "Closed"}
             </span>
-            {cart.order != null && (
-              <span className={styles.secondaryText}>Order #{cart.order}</span>
+            {unavailable > 0 && (
+              <span className={`${detail.badge} ${detail.bAmber}`}>{unavailable} unavailable</span>
             )}
           </div>
         </div>
+        {cart.order != null && (
+          <div className={detail.headerActions}>
+            <button type="button" className={`${detail.btn} ${detail.btnPrimary}`} onClick={() => router.push(`/admin/orders/${cart.order}`)}>
+              View order #{cart.order}
+            </button>
+          </div>
+        )}
+      </header>
+
+      <div className={detail.stats}>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Subtotal</p>
+          <p className={detail.statValue}>{formatMoney(cart.subtotal)}</p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Items</p>
+          <p className={detail.statValue}>{cart.item_count}</p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Last changed</p>
+          <p className={detail.statValue}>{new Date(cart.updated_at).toLocaleDateString()}</p>
+        </div>
       </div>
 
-      <section className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Buyer</h2>
-        <BuyerCell buyer={cart.buyer} />
-        <p className={styles.secondaryText} style={{ marginTop: "0.6rem" }}>
-          {cart.buyer.phone} · Wallet {formatMoney(cart.buyer.wallet_balance)} · Account{" "}
-          {cart.buyer.status}
-        </p>
-        <p style={{ marginTop: "0.6rem" }}>
-          <Link href={`/admin/carts?buyer=${cart.buyer.id}`}>All carts of this buyer</Link>
-          {" · "}
-          <Link href={`/admin/wishlists?buyer=${cart.buyer.id}`}>Wishlist of this buyer</Link>
-        </p>
+      <section className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Buyer</h2>
+          <p className={detail.cardDesc}>Whose cart this is.</p>
+        </div>
+        <div className={detail.person}>
+          <div className={detail.personName}>
+            <Link href={`/admin/buyers/${cart.buyer.id}`}>{cart.buyer.name}</Link>
+          </div>
+          <div className={detail.personMeta}>
+            {cart.buyer.phone} · Wallet {formatMoney(cart.buyer.wallet_balance)} · Account {cart.buyer.status}
+          </div>
+          <div style={{ display: "flex", gap: "1.1rem", flexWrap: "wrap" }}>
+            <Link href={`/admin/carts?buyer=${cart.buyer.id}`} className={detail.personLink}>
+              All carts of this buyer →
+            </Link>
+            <Link href={`/admin/wishlists?buyer=${cart.buyer.id}`} className={detail.personLink}>
+              Wishlist of this buyer →
+            </Link>
+          </div>
+        </div>
       </section>
 
-      <section className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Items ({cart.item_count})</h2>
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
+      <section className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Items ({cart.item_count})</h2>
+          <p className={detail.cardDesc}>What is in the cart right now.</p>
+        </div>
+        <div className={detail.tableWrap}>
+          <table className={detail.table}>
             <thead>
               <tr>
                 <th>Listing</th>
                 <th>Variant</th>
                 <th>{isService ? "Duration" : "Qty"}</th>
                 <th>Unit price</th>
-                <th>Line subtotal</th>
+                <th style={{ textAlign: "right" }}>Line subtotal</th>
               </tr>
             </thead>
             <tbody>
               {cart.items.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className={styles.stateRow}>
+                  <td colSpan={5} className={detail.empty}>
                     This cart has no items.
                   </td>
                 </tr>
@@ -125,13 +170,13 @@ export function CartDetailClient({ id }: { id: number }) {
                       <div className={styles.thumbCell}>
                         <ListingThumb url={line.listing.image_url} />
                         <div>
-                          <div className={styles.primaryText}>{line.listing.title}</div>
-                          <div className={styles.secondaryText}>
+                          <div style={{ fontWeight: 600 }}>{line.listing.title}</div>
+                          <div className={detail.muted} style={{ textTransform: "capitalize" }}>
                             {line.listing.catalog_type} · #{line.listing.id}
                           </div>
                           {!line.available && (
                             <span
-                              className={`${styles.badge} ${styles.badgeAmber}`}
+                              className={`${detail.badge} ${detail.bAmber}`}
                               title="The SKU is inactive, the listing is no longer approved, or stock can no longer cover the quantity."
                             >
                               Unavailable
@@ -142,39 +187,40 @@ export function CartDetailClient({ id }: { id: number }) {
                     </td>
                     <td>
                       {variantOf(line)}
-                      {!line.listing_sku.is_active && (
-                        <div className={styles.secondaryText}>SKU inactive</div>
-                      )}
+                      {!line.listing_sku.is_active && <div className={detail.muted}>SKU inactive</div>}
                     </td>
                     <td>{(isService ? line.duration : line.qty) ?? "—"}</td>
                     <td>
                       {formatMoney(line.unit_price)}
                       {line.listing_sku.discounted_price !== line.listing_sku.price && (
-                        <div className={styles.strikePrice}>
-                          {formatMoney(line.listing_sku.price)}
-                        </div>
+                        <div className={styles.strikePrice}>{formatMoney(line.listing_sku.price)}</div>
                       )}
                     </td>
-                    <td>{formatMoney(line.line_subtotal)}</td>
+                    <td style={{ textAlign: "right", fontWeight: 600 }}>{formatMoney(line.line_subtotal)}</td>
                   </tr>
                 ))
               )}
             </tbody>
           </table>
         </div>
-        <p className={styles.primaryText} style={{ textAlign: "right", marginTop: "0.8rem" }}>
-          Subtotal: {formatMoney(cart.subtotal)}
-        </p>
+        <div className={detail.totals}>
+          <div className={`${detail.totalRow} ${detail.totalRowStrong}`} style={{ marginTop: 0, paddingTop: 0, borderTop: "none" }}>
+            <span>Subtotal</span>
+            <span>{formatMoney(cart.subtotal)}</span>
+          </div>
+        </div>
       </section>
 
-      <section className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Record</h2>
-        <div className={styles.formGrid}>
-          <ReadonlyField label="Created" value={formatDateTime(cart.created_at)} />
-          <ReadonlyField label="Created by" value={actorLabel(cart.creator_name, cart.creator_type)} />
-          <ReadonlyField label="Last changed" value={formatDateTime(cart.updated_at)} />
-          <ReadonlyField label="Changed by" value={actorLabel(cart.updater_name, cart.updater_type)} />
+      <section className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Record</h2>
         </div>
+        <dl className={detail.grid}>
+          <Item label="Created">{formatDateTime(cart.created_at)}</Item>
+          <Item label="Created by">{actorLabel(cart.creator_name, cart.creator_type)}</Item>
+          <Item label="Last changed">{formatDateTime(cart.updated_at)}</Item>
+          <Item label="Changed by">{actorLabel(cart.updater_name, cart.updater_type)}</Item>
+        </dl>
       </section>
     </div>
   );

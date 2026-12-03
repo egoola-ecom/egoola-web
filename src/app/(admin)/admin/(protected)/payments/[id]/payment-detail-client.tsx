@@ -8,37 +8,10 @@ import { AdminPaymentDetail, getPayment } from "@/lib/admin-orders-api";
 import { ApiError } from "@/lib/api";
 import { AuthError, clearSession } from "@/lib/auth";
 import { actorLabel, formatDateTime } from "../../_shared/buyer-cell";
-import { ReadonlyField, formatMoney } from "../../_shared/readonly-field";
+import { formatMoney } from "../../_shared/readonly-field";
 import styles from "../../management.module.css";
-
-function Timeline({ rows }: { rows: AdminPaymentDetail["status_histories"] }) {
-  const sorted = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
-  if (sorted.length === 0) return <p className={styles.secondaryText}>No history yet.</p>;
-  return (
-    <ul className={styles.changeLog} data-testid="payment-timeline">
-      {sorted.map((row) => (
-        <li key={row.id} className={styles.changeRow} data-testid="payment-timeline-row">
-          <div className={styles.changeHead}>
-            <strong>{PAYMENT_STATUS_LABEL[row.current_status] ?? row.current_status}</strong>
-            {row.previous_status && (
-              <span className={styles.secondaryText}>
-                from {PAYMENT_STATUS_LABEL[row.previous_status] ?? row.previous_status}
-              </span>
-            )}
-            <span className={styles.secondaryText}>
-              {formatDateTime(row.created_at)} · {actorLabel(row.creator_name, row.creator_type)}
-            </span>
-          </div>
-          {row.notes && (
-            <div className={styles.changeBody}>
-              <span>Note: {row.notes}</span>
-            </div>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
+import detail from "../../sellers/seller-detail.module.css";
+import { Item, Timeline } from "../../_shared/detail-parts";
 
 export function PaymentDetailClient({ id }: { id: number }) {
   const router = useRouter();
@@ -92,76 +65,114 @@ export function PaymentDetailClient({ id }: { id: number }) {
   const order = payment.order;
 
   return (
-    <div>
-      <button type="button" className={styles.backLink} onClick={() => router.push("/admin/payments")}>
+    <div className={detail.page}>
+      <button type="button" className={detail.back} onClick={() => router.push("/admin/payments")}>
         ← Back to Payments
       </button>
 
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>Payment #{payment.id}</h1>
-          <p className={styles.subtitle}>
-            For{" "}
-            <Link href={`/admin/orders/${order.id}`} className={styles.primaryText}>
-              Order #{order.id}
-            </Link>{" "}
-            · {formatDateTime(payment.created_at)}
-          </p>
-          <div className={styles.detailBadgeRow}>
-            <PaymentStatusBadge status={payment.status} />
+      <header className={detail.header}>
+        <span className={detail.avatar} style={{ borderRadius: 16 }}>
+          💳
+        </span>
+        <div className={detail.headerMain}>
+          <h1 className={detail.name}>Payment #{payment.id}</h1>
+          <div className={detail.contact}>
+            <span>
+              For{" "}
+              <Link href={`/admin/orders/${order.id}`} className={detail.docLink}>
+                Order #{order.id}
+              </Link>{" "}
+              · {formatDateTime(payment.created_at)}
+            </span>
           </div>
+          <div className={detail.badges}>
+            <PaymentStatusBadge status={payment.status} />
+            <span className={`${detail.badge} ${detail.bGray}`} style={{ textTransform: "capitalize" }}>
+              {payment.method}
+            </span>
+          </div>
+        </div>
+        <div className={detail.headerActions}>
+          <button type="button" className={detail.btn} onClick={() => router.push(`/admin/orders/${order.id}`)}>
+            Open order
+          </button>
+        </div>
+      </header>
+
+      <div className={detail.stats}>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Amount</p>
+          <p className={detail.statValue}>{formatMoney(payment.amount)}</p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Order payable</p>
+          <p className={detail.statValue}>{formatMoney(order.payable)}</p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Order status</p>
+          <p className={detail.statValue} style={{ textTransform: "capitalize", fontSize: "1.05rem" }}>
+            {order.status.replace(/_/g, " ")}
+          </p>
         </div>
       </div>
 
-      <section className={styles.detailCard} data-testid="payment-fields">
-        <h2 className={styles.detailCardTitle}>Payment</h2>
-        <div className={styles.formGrid}>
-          <ReadonlyField label="Method" value={payment.method} />
-          <ReadonlyField label="Amount" value={formatMoney(payment.amount)} />
-          <ReadonlyField label="Purpose" value={payment.purpose} />
-          <ReadonlyField label="Direction" value={payment.direction} />
-          <ReadonlyField label="Gateway" value={payment.gateway_slug ?? "—"} />
-          <ReadonlyField label="Gateway transaction id" value={payment.gateway_txn_id ?? "—"} />
-          {payment.notes && <ReadonlyField label="Note" value={payment.notes} />}
+      <section className={detail.card} data-testid="payment-fields">
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Payment</h2>
+          <p className={detail.cardDesc}>How and why the money moved.</p>
         </div>
+        <dl className={detail.grid}>
+          <Item label="Method">{payment.method}</Item>
+          <Item label="Amount">{formatMoney(payment.amount)}</Item>
+          <Item label="Purpose">{payment.purpose}</Item>
+          <Item label="Direction">{payment.direction}</Item>
+          <Item label="Gateway">{payment.gateway_slug ?? ""}</Item>
+          <Item label="Gateway transaction id">{payment.gateway_txn_id ?? ""}</Item>
+          {payment.notes && (
+            <Item label="Note" wide>
+              {payment.notes}
+            </Item>
+          )}
+        </dl>
       </section>
 
-      <section className={styles.detailCard} data-testid="payment-order-summary">
-        <h2 className={styles.detailCardTitle}>Order</h2>
-        <div className={styles.formGrid}>
-          <div data-testid="payment-order-buyer">
-            <span className={styles.label}>Buyer</span>
-            <p className={styles.primaryText}>{order.buyer?.name ?? "—"}</p>
-            <p className={styles.secondaryText}>{order.buyer?.phone ?? "—"}</p>
-          </div>
-          <div data-testid="payment-order-seller">
-            <span className={styles.label}>Seller</span>
-            <p className={styles.primaryText}>{order.seller?.name ?? "Egoola"}</p>
-            <p className={styles.secondaryText}>{order.seller?.phone ?? "—"}</p>
-          </div>
-          <ReadonlyField label="Order status" value={order.status} />
-          <ReadonlyField label="Payable" value={formatMoney(order.payable)} />
+      <section className={detail.card} data-testid="payment-order-summary">
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Order</h2>
+          <p className={detail.cardDesc}>The order this payment belongs to.</p>
         </div>
-        <div className={styles.tableWrap} style={{ marginTop: "0.9rem" }}>
-          <table className={styles.table} data-testid="payment-order-items">
+        <div className={detail.pair}>
+          <div className={detail.person} data-testid="payment-order-buyer">
+            <div className={detail.personRole}>Buyer</div>
+            <div className={detail.personName}>{order.buyer?.name ?? "—"}</div>
+            <div className={detail.personMeta}>{order.buyer?.phone ?? "—"}</div>
+          </div>
+          <div className={detail.person} data-testid="payment-order-seller">
+            <div className={detail.personRole}>Seller</div>
+            <div className={detail.personName}>{order.seller?.name ?? "Egoola"}</div>
+            <div className={detail.personMeta}>{order.seller?.phone ?? "—"}</div>
+          </div>
+        </div>
+        <div className={detail.tableWrap} style={{ marginTop: "1rem" }}>
+          <table className={detail.table} data-testid="payment-order-items">
             <thead>
               <tr>
                 <th>Item</th>
                 <th>Price</th>
                 <th>{order.order_type === "service" ? "Duration" : "Qty"}</th>
-                <th>Total</th>
+                <th style={{ textAlign: "right" }}>Total</th>
               </tr>
             </thead>
             <tbody>
               {order.items.map((item) => (
                 <tr key={item.id} data-testid="payment-order-item">
-                  <td className={styles.primaryText}>{item.title_snapshot}</td>
+                  <td style={{ fontWeight: 600 }}>{item.title_snapshot}</td>
                   <td>
                     {formatMoney(item.price_snapshot)}
                     {itemRateUnit(item)}
                   </td>
                   <td>{itemAmountText(item)}</td>
-                  <td>{formatMoney(item.subtotal)}</td>
+                  <td style={{ textAlign: "right", fontWeight: 600 }}>{formatMoney(item.subtotal)}</td>
                 </tr>
               ))}
             </tbody>
@@ -169,19 +180,24 @@ export function PaymentDetailClient({ id }: { id: number }) {
         </div>
       </section>
 
-      <section className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Payment history</h2>
-        <Timeline rows={payment.status_histories} />
+      <section className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Payment history</h2>
+          <p className={detail.cardDesc}>Every status change, newest first.</p>
+        </div>
+        <Timeline rows={payment.status_histories} labels={PAYMENT_STATUS_LABEL} testId="payment-timeline" />
       </section>
 
-      <section className={styles.detailCard}>
-        <h2 className={styles.detailCardTitle}>Record</h2>
-        <div className={styles.formGrid} data-testid="payment-audit">
-          <ReadonlyField label="Created" value={formatDateTime(payment.created_at)} />
-          <ReadonlyField label="Created by" value={actorLabel(payment.creator_name, payment.creator_type)} />
-          <ReadonlyField label="Last changed" value={formatDateTime(payment.updated_at)} />
-          <ReadonlyField label="Changed by" value={actorLabel(payment.updater_name, payment.updater_type)} />
+      <section className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Record</h2>
         </div>
+        <dl className={detail.grid} data-testid="payment-audit">
+          <Item label="Created">{formatDateTime(payment.created_at)}</Item>
+          <Item label="Created by">{actorLabel(payment.creator_name, payment.creator_type)}</Item>
+          <Item label="Last changed">{formatDateTime(payment.updated_at)}</Item>
+          <Item label="Changed by">{actorLabel(payment.updater_name, payment.updater_type)}</Item>
+        </dl>
       </section>
     </div>
   );
