@@ -30,6 +30,7 @@ import {
   listingTypeLabel,
 } from "../listing-utils";
 import { SellerFilterPicker } from "../seller-filter-picker";
+import { RequestRowActions } from "../../../_shared/request-row-actions";
 import styles from "../../../management.module.css";
 
 /** `requested_at` for a listing that was created and never sent back is the
@@ -531,39 +532,13 @@ export function ListingRequestsClient() {
                       {formatDateTime(item.requested_at ?? item.created_at)}
                     </td>
                     <td>
-                      <div className={styles.rowActions}>
-                        <button
-                          type="button"
-                          className={styles.actionButton}
-                          onClick={() => router.push(`/admin/catalog/listings/${item.id}?from=requests`)}
-                        >
-                          Review
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.actionButton}
-                          disabled={busy}
-                          onClick={() => approveOne(item)}
-                        >
-                          Approve
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.actionButton}
-                          disabled={busy}
-                          onClick={() => openDecision({ status: "changes_requested", item })}
-                        >
-                          Request changes
-                        </button>
-                        <button
-                          type="button"
-                          className={`${styles.actionButton} ${styles.actionButtonDanger}`}
-                          disabled={busy}
-                          onClick={() => openDecision({ status: "rejected", item })}
-                        >
-                          Reject
-                        </button>
-                      </div>
+                      <RequestRowActions
+                        busy={busy}
+                        onReview={() => router.push(`/admin/catalog/listings/${item.id}?from=requests`)}
+                        onApprove={() => approveOne(item)}
+                        onRequestChanges={() => openDecision({ status: "changes_requested", item })}
+                        onReject={() => openDecision({ status: "rejected", item })}
+                      />
                     </td>
                   </tr>
                 );
