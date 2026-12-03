@@ -1,5 +1,6 @@
 import { SellerStatus, SellerVerificationStatus } from "@/lib/accounts-api";
 import styles from "../management.module.css";
+import d from "./seller-detail.module.css";
 
 export function initials(name: string): string {
   return name
@@ -158,4 +159,28 @@ export function verificationBadgeClass(status: SellerVerificationStatus): string
 
 export function formatDateTime(value: string): string {
   return new Date(value).toLocaleString();
+}
+
+/** Colour classes for the Seller Details screen (its own stylesheet). */
+export function detailStatusColor(status: SellerStatus): string {
+  return status === "active" ? d.bGreen : status === "inactive" ? d.bAmber : d.bRed;
+}
+
+export function detailVerificationColor(status: SellerVerificationStatus): string {
+  return status === "verified"
+    ? d.bGreen
+    : status === "pending"
+      ? d.bAmber
+      : status === "rejected"
+        ? d.bRed
+        : d.bGray;
+}
+
+export function detailTierColor(tier: AccessTier): string {
+  return tier === "full" ? d.bGreen : tier === "profile_only" ? d.bAmber : d.bRed;
+}
+
+/** Selected-segment colour for the verification / account switches. */
+export function segmentColor(kind: "green" | "amber" | "red" | "gray"): string {
+  return { green: d.segGreen, amber: d.segAmber, red: d.segRed, gray: d.segGray }[kind];
 }

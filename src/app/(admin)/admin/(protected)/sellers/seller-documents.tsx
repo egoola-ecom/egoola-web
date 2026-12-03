@@ -2,7 +2,7 @@
 
 import { SellerDetail } from "@/lib/accounts-api";
 import { resolveMediaUrl } from "@/lib/env";
-import styles from "../management.module.css";
+import styles from "./seller-detail.module.css";
 
 const MEDIA_LABELS: Record<string, string> = {
   nid: "NID",
@@ -18,10 +18,17 @@ const MEDIA_LABELS: Record<string, string> = {
  * stops opening. */
 export function SellerDocuments({ seller }: { seller: SellerDetail }) {
   return (
-    <div className={styles.detailCard}>
-      <h2 className={styles.detailCardTitle}>Documents</h2>
+    <div className={styles.card}>
+      <div className={styles.cardHead}>
+        <h2 className={styles.cardTitle}>Documents</h2>
+        <p className={styles.cardDesc}>
+          {seller.media.length === 0
+            ? "Nothing uploaded."
+            : `${seller.media.length} file${seller.media.length === 1 ? "" : "s"} uploaded by the seller. Click one to open it full size.`}
+        </p>
+      </div>
       {seller.media.length === 0 ? (
-        <p className={styles.stateRow}>No documents were uploaded.</p>
+        <p className={styles.empty}>No documents were uploaded.</p>
       ) : (
         <div className={styles.docGrid}>
           {seller.media.map((media) => {
@@ -45,13 +52,8 @@ export function SellerDocuments({ seller }: { seller: SellerDetail }) {
                 </a>
                 <div className={styles.docFoot}>
                   <span className={styles.docLabel}>{label}</span>
-                  <a
-                    href={url ?? undefined}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={styles.mediaLink}
-                  >
-                    Open
+                  <a href={url ?? undefined} target="_blank" rel="noreferrer" className={styles.docLink}>
+                    Open ↗
                   </a>
                 </div>
               </div>
