@@ -9,6 +9,7 @@ import { SellerOrderRow, listSellerOrders } from "@/lib/seller-order-api";
 import { useCursorList } from "@/lib/use-cursor-list";
 import { useDebounced } from "@/lib/use-debounced";
 import shell from "../../seller-shell.module.css";
+import ox from "./orders.module.css";
 import { useListingFailure } from "../listings/listing-status";
 import { LoadMore } from "../jobs/load-more";
 import { ORDER_STATUS_LABEL, OrderStatusBadge, PaymentStatusBadge } from "@/components/order-status";
@@ -62,6 +63,19 @@ export function OrdersClient({ type }: { type: "product" | "service" }) {
         <button type="button" className={management.actionButton} onClick={refetch} disabled={loading}>
           Refresh
         </button>
+      </div>
+
+      <div className={ox.chips} data-testid="status-chips">
+        {[["", "All"], ...STATUS_FILTER.map((v) => [v, ORDER_STATUS_LABEL[v]])].map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            className={`${ox.chip} ${status === value ? ox.chipOn : ""}`}
+            onClick={() => setStatus(value)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       <div className={management.toolbar}>
@@ -152,14 +166,21 @@ export function OrdersClient({ type }: { type: "product" | "service" }) {
               items.map((order) => (
                 <tr key={order.id} data-testid="order-row" data-order-id={order.id}>
                   <td>
-                    <Link href={`/seller/orders/${order.id}`} className={management.primaryText}>
+                    <Link href={`/seller/orders/${order.id}`} className={ox.orderLink}>
                       Order #{order.id}
                     </Link>
                     <div className={management.secondaryText}>{formatDateTime(order.created_at)}</div>
                   </td>
                   <td>
-                    <div className={management.primaryText}>{order.buyer?.name ?? "—"}</div>
-                    {order.buyer?.phone && <div className={management.secondaryText}>{order.buyer.phone}</div>}
+                    <div className={ox.buyer}>
+                      <span className={ox.avatar} aria-hidden="true">
+                        {(order.buyer?.name ?? "?").trim().charAt(0).toUpperCase() || "?"}
+                      </span>
+                      <div>
+                        <div className={management.primaryText}>{order.buyer?.name ?? "—"}</div>
+                        {order.buyer?.phone && <div className={management.secondaryText}>{order.buyer.phone}</div>}
+                      </div>
+                    </div>
                   </td>
                   <td>
                     <OrderStatusBadge status={order.status} />
@@ -167,7 +188,7 @@ export function OrdersClient({ type }: { type: "product" | "service" }) {
                   <td>
                     <PaymentStatusBadge status={order.payment_status} />
                   </td>
-                  <td className={management.primaryText}>{formatMoney(order.payable)}</td>
+                  <td className={ox.money}>{formatMoney(order.payable)}</td>
                   <td>
                     <div className={management.rowActions}>
                       <Link href={`/seller/orders/${order.id}`} className={management.actionButton}>

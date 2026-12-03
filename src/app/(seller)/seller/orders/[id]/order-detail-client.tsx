@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import management from "@/app/(admin)/admin/(protected)/management.module.css";
-import { ReadonlyField, formatMoney } from "@/app/(admin)/admin/(protected)/_shared/readonly-field";
+import detail from "@/app/(admin)/admin/(protected)/sellers/seller-detail.module.css";
+import { Item, Timeline } from "@/app/(admin)/admin/(protected)/_shared/detail-parts";
+import { formatMoney } from "@/app/(admin)/admin/(protected)/_shared/readonly-field";
 import { formatDateTime } from "@/app/(admin)/admin/(protected)/catalog/listings/listing-utils";
 import { Modal } from "@/components/modal";
 import { placeText } from "@/lib/buyer/buyer-addresses-api";
@@ -19,7 +21,6 @@ import {
   setSellerOrderPaid,
 } from "@/lib/seller-order-api";
 import { parseFieldErrors } from "@/lib/use-managed-list";
-import shell from "../../../seller-shell.module.css";
 import { useListingFailure } from "../../listings/listing-status";
 import { useSeller } from "../../seller-context";
 import {
@@ -62,47 +63,6 @@ function errorText(err: unknown): string {
     Object.values(fieldErrors)[0]?.[0] ??
     message ??
     "Something went wrong. Please try again."
-  );
-}
-
-function Timeline<S extends string>({
-  rows,
-  labels,
-  testId,
-}: {
-  rows: { id: number; previous_status: S | null; current_status: S; reason?: string | null; notes?: string | null; creator_name: string | null; created_at: string }[];
-  labels: Record<string, string>;
-  testId: string;
-}) {
-  // Newest first, whatever order the server sent.
-  const sorted = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
-  return (
-    <ul className={management.changeLog} data-testid={testId}>
-      {sorted.map((row) => (
-        <li key={row.id} className={management.changeRow} data-testid={`${testId}-row`}>
-          <div className={management.changeHead}>
-            <strong>{labels[row.current_status] ?? row.current_status}</strong>
-            {row.previous_status && (
-              <span className={management.secondaryText}>from {labels[row.previous_status] ?? row.previous_status}</span>
-            )}
-            <span className={management.secondaryText}>
-              {formatDateTime(row.created_at)}
-              {row.creator_name ? ` · ${row.creator_name}` : ""}
-            </span>
-          </div>
-          {row.reason && (
-            <div className={management.changeBody}>
-              <span>Reason: {row.reason}</span>
-            </div>
-          )}
-          {row.notes && (
-            <div className={management.changeBody}>
-              <span>Note: {row.notes}</span>
-            </div>
-          )}
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -210,125 +170,178 @@ export function OrderDetailClient({ id }: { id: number }) {
   const place = order.address ? placeText(order.address) : "";
   const reasonShown =
     order.status === "rejected" ? order.rejected_reason : order.status === "cancelled" ? order.cancelled_reason : null;
+  const typeLabel = order.order_type === "service" ? "Gig" : "Product";
 
   return (
-    <div>
-      <Link href={backHref} className={management.backLink}>
+    <div className={detail.page}>
+      <Link href={backHref} className={detail.back}>
         ← Back to orders
       </Link>
 
-      <div className={management.detailHeader}>
-        <div className={management.detailHeaderInfo}>
-          <h1 className={shell.pageTitle}>Order #{order.id}</h1>
-          <p className={management.subtitle}>Placed {formatDateTime(order.created_at)}</p>
-          <div className={management.detailBadgeRow}>
+      <header className={detail.header}>
+        <span className={detail.avatar} style={{ borderRadius: 16 }}>
+          🧾
+        </span>
+        <div className={detail.headerMain}>
+          <h1 className={detail.name}>Order #{order.id}</h1>
+          <div className={detail.contact}>
+            {typeLabel} order · placed {formatDateTime(order.created_at)}
+          </div>
+          <div className={detail.badges}>
             <OrderStatusBadge status={order.status} />
-            <span className={management.secondaryText}>Payment</span>
             <PaymentStatusBadge status={order.payment_status} />
           </div>
         </div>
-        <div className={management.rowActions} data-testid="order-moves">
-          {moves.map((move) => (
-            <button
-              key={move.to}
-              type="button"
-              className={`${management.actionButton} ${move.danger ? management.actionButtonDanger : ""}`}
-              data-testid={`move-${move.to}`}
-              onClick={() => open(move)}
-            >
-              {move.label}
-            </button>
-          ))}
+        {moves.length > 0 && (
+          <div className={detail.headerActions} data-testid="order-moves">
+            {moves.map((move) => (
+              <button
+                key={move.to}
+                type="button"
+                className={`${detail.btn} ${move.danger ? detail.btnOutlineDanger : detail.btnPrimary}`}
+                data-testid={`move-${move.to}`}
+                onClick={() => open(move)}
+              >
+                {move.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <div className={detail.stats}>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>To collect</p>
+          <p className={detail.statValue}>{formatMoney(order.payable)}</p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Items</p>
+          <p className={detail.statValue}>{order.items.length}</p>
+        </div>
+        <div className={detail.stat}>
+          <p className={detail.statLabel}>Expected delivery</p>
+          <p className={detail.statValue} style={{ fontSize: "1rem" }}>
+            {order.expected_delivery_at ? formatDateTime(order.expected_delivery_at) : "—"}
+          </p>
         </div>
       </div>
 
       {notice && (
-        <p className={management.errorBanner} role="alert" data-testid="order-notice">
+        <p className={detail.error} role="alert" data-testid="order-notice">
           {notice}
         </p>
       )}
       {text && (
-        <p className={management.noticeBanner} role="status" data-testid="order-standing">
-          {text}
-        </p>
+        <div className={detail.banner} role="status" data-testid="order-standing">
+          <span>{text}</span>
+        </div>
       )}
       {reasonShown && (
-        <p className={management.noticeBanner} data-testid="order-reason">
-          {order.status === "rejected" ? "Rejected" : "Cancelled"}: {reasonShown}
-        </p>
+        <div className={detail.banner} data-testid="order-reason">
+          <span>
+            {order.status === "rejected" ? "Rejected" : "Cancelled"}: {reasonShown}
+          </span>
+        </div>
       )}
 
-      <div className={management.detailCard} data-testid="order-buyer">
-        <h2 className={management.detailCardTitle}>Buyer</h2>
-        <div className={management.formGrid}>
-          <ReadonlyField label="Name" value={order.buyer?.name ?? "—"} />
-          <ReadonlyField label="Phone" value={order.buyer?.phone ?? "—"} />
-          <ReadonlyField label="Email" value={order.buyer?.email ?? "—"} />
-          <ReadonlyField label="Account" value={order.buyer?.status ?? "—"} />
+      <section className={detail.card} data-testid="order-buyer">
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Buyer</h2>
+          <p className={detail.cardDesc}>Who placed this order.</p>
         </div>
-      </div>
+        <div className={detail.person}>
+          <div className={detail.personName}>{order.buyer?.name ?? "—"}</div>
+          <div className={detail.personMeta}>
+            {[order.buyer?.phone, order.buyer?.email].filter(Boolean).join(" · ") || "—"}
+          </div>
+          {order.buyer?.status && <div className={detail.personMeta}>Account {order.buyer.status}</div>}
+        </div>
+      </section>
 
-      <div className={management.detailCard}>
-        <h2 className={management.detailCardTitle}>Items</h2>
-        <div className={management.tableWrap}>
-          <table className={management.table} data-testid="order-items">
+      <section className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Items</h2>
+          <p className={detail.cardDesc}>What was ordered, as priced at the time.</p>
+        </div>
+        <div className={detail.tableWrap}>
+          <table className={detail.table} data-testid="order-items">
             <thead>
               <tr>
                 <th>Item</th>
                 <th>Price</th>
                 <th>{order.order_type === "service" ? "Duration" : "Qty"}</th>
-                <th>Total</th>
+                <th style={{ textAlign: "right" }}>Total</th>
               </tr>
             </thead>
             <tbody>
               {order.items.map((item) => (
                 <tr key={item.id} data-testid="order-item">
-                  <td className={management.primaryText}>{item.title_snapshot}</td>
+                  <td style={{ fontWeight: 600 }}>{item.title_snapshot}</td>
                   <td>
                     {formatMoney(item.price_snapshot)}
                     {itemRateUnit(item)}
                   </td>
                   <td>{itemAmountText(item)}</td>
-                  <td>{formatMoney(item.subtotal)}</td>
+                  <td style={{ textAlign: "right", fontWeight: 600 }}>{formatMoney(item.subtotal)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div className={management.formGrid} data-testid="order-money" style={{ marginTop: "0.9rem" }}>
-          <ReadonlyField label="Subtotal" value={formatMoney(order.subtotal)} />
-          <ReadonlyField label="Delivery" value={formatMoney(order.delivery_cost)} />
-          <ReadonlyField label="Discount" value={formatMoney(order.discount)} />
-          <ReadonlyField label="To collect" value={formatMoney(order.payable)} />
-        </div>
-      </div>
-
-      {order.address && (
-        <div className={management.detailCard} data-testid="order-address">
-          <h2 className={management.detailCardTitle}>Delivery address</h2>
-          <div className={management.formGrid}>
-            <ReadonlyField label="Recipient" value={order.address.name} />
-            <ReadonlyField label="Phone" value={order.address.phone} />
-            <div className={management.formGridFull}>
-              <ReadonlyField
-                label="Address"
-                value={[order.address.address_line1, order.address.address_line2].filter(Boolean).join(", ")}
-              />
-            </div>
-            <ReadonlyField label="Area" value={place || "—"} />
-            <ReadonlyField label="Zip" value={order.address.zip ?? "—"} />
+        <div className={detail.totals} data-testid="order-money">
+          <div className={detail.totalRow}>
+            <span>Subtotal</span>
+            <span>{formatMoney(order.subtotal)}</span>
+          </div>
+          <div className={detail.totalRow}>
+            <span>Delivery</span>
+            <span>{formatMoney(order.delivery_cost)}</span>
+          </div>
+          <div className={detail.totalRow}>
+            <span>Discount</span>
+            <span>− {formatMoney(order.discount)}</span>
+          </div>
+          <div className={`${detail.totalRow} ${detail.totalRowStrong}`}>
+            <span>To collect</span>
+            <span>{formatMoney(order.payable)}</span>
           </div>
         </div>
+      </section>
+
+      {order.address && (
+        <section className={detail.card} data-testid="order-address">
+          <div className={detail.cardHead}>
+            <h2 className={detail.cardTitle}>Delivery address</h2>
+            <p className={detail.cardDesc}>Where the order goes.</p>
+          </div>
+          <dl className={detail.grid}>
+            <Item label="Recipient">{order.address.name}</Item>
+            <Item label="Phone">{order.address.phone}</Item>
+            <Item label="Zip">{order.address.zip ?? ""}</Item>
+            <Item label="Address" wide>
+              {[order.address.address_line1, order.address.address_line2].filter(Boolean).join(", ")}
+            </Item>
+            <Item label="Area" wide>
+              {place}
+            </Item>
+          </dl>
+        </section>
       )}
 
       {order.payments.length > 0 && (
-        <div className={management.detailCard} data-testid="order-payments">
-          <div className={management.detailHeader} style={{ marginBottom: 0 }}>
-            <h2 className={management.detailCardTitle}>Payments</h2>
+        <section className={detail.card} data-testid="order-payments">
+          <div
+            className={detail.cardHead}
+            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}
+          >
+            <div>
+              <h2 className={detail.cardTitle}>Payments</h2>
+              <p className={detail.cardDesc}>Money collected for this order.</p>
+            </div>
             {canMarkPaid(order) && (
               <button
                 type="button"
-                className={management.actionButton}
+                className={`${detail.btn} ${detail.btnPrimary}`}
                 data-testid="mark-paid"
                 disabled={markingPaid}
                 onClick={() => void markPaid()}
@@ -338,33 +351,39 @@ export function OrderDetailClient({ id }: { id: number }) {
             )}
           </div>
           {markPaidError && (
-            <p className={management.errorBanner} role="alert" data-testid="mark-paid-error">
+            <p className={detail.error} role="alert" data-testid="mark-paid-error">
               {markPaidError}
             </p>
           )}
-          {order.payments.map((payment, index) => (
-            <div key={payment.id} data-testid="order-payment-row" style={index > 0 ? { marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid var(--brand-border)" } : undefined}>
-              <div className={management.formGrid}>
-                <ReadonlyField label="Method" value={payment.method} />
-                <ReadonlyField label="Amount" value={formatMoney(payment.amount)} />
-                <div className={management.field}>
-                  <span className={management.label}>Status</span>
-                  <p className={management.readonlyValue}>
-                    <PaymentStatusBadge status={payment.status} />
-                  </p>
-                </div>
+          {order.payments.map((payment) => (
+            <div key={payment.id} className={detail.subCard} data-testid="order-payment-row">
+              <dl className={detail.grid}>
+                <Item label="Method">{payment.method}</Item>
+                <Item label="Amount">{formatMoney(payment.amount)}</Item>
+                <Item label="Status">
+                  <PaymentStatusBadge status={payment.status} />
+                </Item>
+              </dl>
+              <div className={detail.section} style={{ marginTop: "1.1rem", paddingTop: "1.1rem" }}>
+                <h3 className={detail.sectionTitle}>Payment history</h3>
+                <Timeline
+                  rows={payment.status_histories as never}
+                  labels={PAYMENT_STATUS_LABEL}
+                  testId={`payment-timeline-${payment.id}`}
+                />
               </div>
-              <h3 className={management.detailCardSubtitle}>Payment history</h3>
-              <Timeline rows={payment.status_histories} labels={PAYMENT_STATUS_LABEL} testId={`payment-timeline-${payment.id}`} />
             </div>
           ))}
-        </div>
+        </section>
       )}
 
-      <div className={management.detailCard}>
-        <h2 className={management.detailCardTitle}>Order history</h2>
-        <Timeline rows={order.status_histories} labels={ORDER_STATUS_LABEL} testId="order-timeline" />
-      </div>
+      <section className={detail.card}>
+        <div className={detail.cardHead}>
+          <h2 className={detail.cardTitle}>Order history</h2>
+          <p className={detail.cardDesc}>Every status change, newest first.</p>
+        </div>
+        <Timeline rows={order.status_histories as never} labels={ORDER_STATUS_LABEL} testId="order-timeline" />
+      </section>
 
       {moving && (
         <Modal title={moving.label} onClose={() => !busy && setMoving(null)}>
