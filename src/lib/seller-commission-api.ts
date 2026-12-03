@@ -1,7 +1,7 @@
 import { authFetch } from "./auth";
 import type { CursorResponse } from "./accounts-api";
 import { ENDPOINTS } from "./endpoints";
-import type { CatalogType, CommissionEvent, RateType, SellerWallet } from "./admin-commission-api";
+import type { CatalogType, CommissionEvent, PayoutRequest, RateType, SellerWallet } from "./admin-commission-api";
 
 // ---------------------------------------------------------------------------
 // My wallet — read-only. What I owe the platform (due_to_platform, from COD
@@ -35,4 +35,19 @@ export function getMyRate() {
 export function listMyCommissionEvents(target: URLSearchParams | string) {
   const path = typeof target === "string" ? target : `${C.events.list}?${target}`;
   return authFetch<CursorResponse<Omit<CommissionEvent, "seller" | "seller_name">>>("seller", path);
+}
+
+export type MyPayoutRequest = Omit<PayoutRequest, "seller" | "seller_name">;
+
+export function listMyPayoutRequests(target: URLSearchParams | string) {
+  const path = typeof target === "string" ? target : `${C.payoutRequests.list}?${target}`;
+  return authFetch<CursorResponse<MyPayoutRequest>>("seller", path);
+}
+
+export function createMyPayoutRequest(input: { amount: string; notes?: string; attachment?: File | null }) {
+  const form = new FormData();
+  form.append("amount", input.amount);
+  if (input.notes) form.append("notes", input.notes);
+  if (input.attachment) form.append("attachment", input.attachment);
+  return authFetch<MyPayoutRequest>("seller", C.payoutRequests.list, { method: "POST", body: form });
 }

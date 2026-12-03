@@ -100,6 +100,7 @@ export const ENDPOINTS = {
       wallet: "/seller/wallet/",
       rate: "/seller/commission-rate/",
       events: resource("/seller/commission-events/"),
+      payoutRequests: resource("/seller/payout-requests/"),
     },
   },
 
@@ -160,6 +161,11 @@ export const ENDPOINTS = {
       commissionPayments: {
         ...resource("/commission/commission-payments/"),
         create: "/commission/commission-payments/create/",
+      },
+      payoutRequests: {
+        ...resource("/commission/payout-requests/"),
+        approve: (id: Id) => `/commission/payout-requests/${id}/approve/`,
+        reject: (id: Id) => `/commission/payout-requests/${id}/reject/`,
       },
     },
     geography: {

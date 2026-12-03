@@ -213,3 +213,55 @@ export function listCommissionPayments(target: URLSearchParams | string) {
   const path = typeof target === "string" ? target : `${C.commissionPayments.list}?${target}`;
   return authFetch<CursorResponse<CommissionPayment>>("admin", path);
 }
+
+/** `GET /commission/withdrawals/{id}/` */
+export function getWithdrawal(id: number) {
+  return authFetch<Withdrawal>("admin", C.withdrawals.detail(id));
+}
+
+/** `GET /commission/commission-payments/{id}/` */
+export function getCommissionPayment(id: number) {
+  return authFetch<CommissionPayment>("admin", C.commissionPayments.detail(id));
+}
+
+/** `GET /commission/events/{id}/` */
+export function getCommissionEvent(id: number) {
+  return authFetch<CommissionEvent>("admin", C.events.detail(id));
+}
+
+export type PayoutRequestStatus = "pending" | "approved" | "rejected";
+
+export interface PayoutRequest {
+  id: number;
+  seller: number;
+  seller_name: string;
+  amount: string;
+  notes: string | null;
+  attachment_path: string | null;
+  attachment_url: string | null;
+  status: PayoutRequestStatus;
+  decision_note: string | null;
+  withdrawal: number | null;
+  creator_name: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export function listPayoutRequests(target: URLSearchParams | string) {
+  const path = typeof target === "string" ? target : `${C.payoutRequests.list}?${target}`;
+  return authFetch<CursorResponse<PayoutRequest>>("admin", path);
+}
+
+export function approvePayoutRequest(id: number, commissionEvents: number[], notes?: string) {
+  return authFetch<PayoutRequest>("admin", C.payoutRequests.approve(id), {
+    method: "POST",
+    body: JSON.stringify({ commission_events: commissionEvents, ...(notes ? { notes } : {}) }),
+  });
+}
+
+export function rejectPayoutRequest(id: number, decisionNote?: string) {
+  return authFetch<PayoutRequest>("admin", C.payoutRequests.reject(id), {
+    method: "POST",
+    body: JSON.stringify(decisionNote ? { decision_note: decisionNote } : {}),
+  });
+}
