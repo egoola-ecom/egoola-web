@@ -8,7 +8,7 @@ import { notifyPendingListingsChanged } from "@/lib/pending-listing-count";
 import { AuthError, clearSession } from "@/lib/auth";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
 import { ListingForm, ListingFormValues } from "../listing-form";
-import styles from "../../../management.module.css";
+import { FormPage } from "../../../_shared/form-page";
 
 const LISTINGS_TAB = "/admin/catalog/listings";
 
@@ -59,21 +59,14 @@ export function ListingCreateClient() {
   }
 
   return (
-    <div>
-      <button type="button" className={styles.backLink} onClick={() => router.push(LISTINGS_TAB)}>
-        ← Back to Listings
-      </button>
+    <FormPage
+      title="Add Listing"
+      subtitle="Create a product listing. Admin-created listings are approved by default."
+      backLabel="Back to Listings"
+      onBack={() => router.push(LISTINGS_TAB)}
+    >
 
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>Add Listing</h1>
-          <p className={styles.subtitle}>
-            Create a product listing. Admin-created listings are approved by default.
-          </p>
-        </div>
-      </div>
-
-      <div className={styles.detailCard}>
+      <>
         <ListingForm
           mode="create"
           fieldErrors={fieldErrors}
@@ -82,7 +75,7 @@ export function ListingCreateClient() {
           onCancel={() => router.push(LISTINGS_TAB)}
           onSubmit={handleSubmit}
         />
-      </div>
-    </div>
+      </>
+    </FormPage>
   );
 }

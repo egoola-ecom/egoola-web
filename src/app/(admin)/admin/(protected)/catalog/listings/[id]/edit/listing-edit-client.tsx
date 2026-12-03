@@ -13,6 +13,7 @@ import { describeLoadError } from "@/lib/load-error";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
 import { listingChanges } from "@/app/(seller)/seller/listings/listing-payload";
 import { ListingForm, ListingFormValues } from "../../listing-form";
+import { FormPage, formPageStyles as fp } from "../../../../_shared/form-page";
 import styles from "../../../../management.module.css";
 
 /** Listing Update page — the editable form, reached only via the "Update"
@@ -104,21 +105,12 @@ export function ListingEditClient({
   }
 
   return (
-    <div>
-      <button
-        type="button"
-        className={styles.backLink}
-        onClick={() => router.push(`/admin/catalog/listings/${id}`)}
-      >
-        ← Back to Listing Details
-      </button>
-
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>Update Listing</h1>
-          <p className={styles.subtitle}>{listing.title}</p>
-        </div>
-      </div>
+    <FormPage
+      title="Update Listing"
+      subtitle={<>{listing.title}</>}
+      backLabel="Back to Listing Details"
+      onBack={() => router.push(`/admin/catalog/listings/${id}`)}
+    >
 
       {initialFilesError && (
         <p className={styles.errorBanner}>
@@ -127,8 +119,13 @@ export function ListingEditClient({
         </p>
       )}
 
-      <div className={styles.detailCard} style={{ marginBottom: "1rem" }}>
-        <p className={styles.sectionDivider}>Files</p>
+      <div className={fp.card}>
+        <div className={fp.cardHead}>
+          <div>
+            <h2 className={fp.cardTitle}>Thumbnail & gallery</h2>
+            <p className={fp.cardDesc}>Saved on their own, separately from the form below.</p>
+          </div>
+        </div>
         <ListingFilesControl
           mode="live"
           scope="admin"
@@ -146,7 +143,7 @@ export function ListingEditClient({
         />
       </div>
 
-      <div className={styles.detailCard}>
+      <>
         <ListingForm
           mode="edit"
           initial={listing}
@@ -156,7 +153,7 @@ export function ListingEditClient({
           onCancel={() => router.push(`/admin/catalog/listings/${id}`)}
           onSubmit={handleSubmit}
         />
-      </div>
-    </div>
+      </>
+    </FormPage>
   );
 }

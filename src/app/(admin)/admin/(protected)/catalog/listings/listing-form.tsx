@@ -35,6 +35,7 @@ import {
   statusNeedsNote,
 } from "./listing-utils";
 import { SpecRow, blankSpecRow, sameSpecs, specsToObject, toSpecRows } from "./spec-rows";
+import { FormSection, formPageStyles as fp } from "../../_shared/form-page";
 import styles from "../../management.module.css";
 
 /** What the form hands to its parent: the JSON body, plus (create only) the
@@ -395,10 +396,8 @@ export function ListingForm({
         </p>
       ))}
 
+      <FormSection step={1} title="Basics" description="Who owns the listing and what it is.">
       <div className={styles.formGrid}>
-        <p className={styles.sectionDivider} style={{ borderTop: "none", paddingTop: 0 }}>
-          Basics
-        </p>
 
         <div className={styles.field}>
           <label className={styles.label} htmlFor="listing-type">
@@ -505,7 +504,11 @@ export function ListingForm({
           </>
         )}
 
-        <p className={styles.sectionDivider}>Brand &amp; details</p>
+      </div>
+      </FormSection>
+
+      <FormSection step={2} title="Brand & details" description="Brand, model, origin and warranty." optional>
+      <div className={styles.formGrid}>
 
         <div className={styles.field}>
           <label className={styles.label} htmlFor="listing-brand">
@@ -555,7 +558,11 @@ export function ListingForm({
           </div>
         ))}
 
-        <p className={styles.sectionDivider}>Pricing &amp; stock (SKUs)</p>
+      </div>
+      </FormSection>
+
+      <FormSection step={3} title="Pricing & stock" description="SKUs, prices, stock and quantity tiers.">
+      <div className={styles.formGrid}>
 
         <div className={styles.formGridFull}>
           <SkuEditor
@@ -670,7 +677,11 @@ export function ListingForm({
         </div>
         )}
 
-            <p className={styles.sectionDivider}>Product details</p>
+      </div>
+      </FormSection>
+
+      <FormSection step={4} title="Product details" description="Ordering rules, condition and attributes.">
+      <div className={styles.formGrid}>
 
             <div className={styles.field}>
               <label className={styles.label} htmlFor="listing-min-order-qty">
@@ -803,7 +814,11 @@ export function ListingForm({
               {err("attributes")}
             </div>
 
-        <p className={styles.sectionDivider}>Location</p>
+      </div>
+      </FormSection>
+
+      <FormSection step={5} title="Location" description="Where it is.">
+      <div className={styles.formGrid}>
         <div className={styles.formGridFull}>
           <GeographyFields geo={geo} />
           {err("country")}
@@ -812,9 +827,12 @@ export function ListingForm({
           {err("thana")}
         </div>
 
+      </div>
+      </FormSection>
+
         {mode === "create" && (
-          <>
-            <p className={styles.sectionDivider}>Thumbnail and gallery</p>
+          <FormSection step={6} title="Thumbnail & gallery" description="The pictures buyers see." optional>
+          <div className={styles.formGrid}>
             <div className={styles.formGridFull}>
               <ListingFilesControl
                 mode="staged"
@@ -825,12 +843,13 @@ export function ListingForm({
                 disabled={submitting}
               />
             </div>
-          </>
+          </div>
+          </FormSection>
         )}
 
         {mode === "create" && !isSeller && (
-          <>
-            <p className={styles.sectionDivider}>Initial status</p>
+          <FormSection step={7} title="Initial status" description="Where the new record starts." optional>
+          <div className={styles.formGrid}>
             <div className={styles.field}>
               <label className={styles.label} htmlFor="listing-initial-status">
                 Status
@@ -865,12 +884,13 @@ export function ListingForm({
                 {err("note")}
               </div>
             )}
-          </>
+          </div>
+          </FormSection>
         )}
 
         {sendsForReview && (
-          <>
-            <p className={styles.sectionDivider}>Send for review</p>
+          <FormSection step={8} title="Send for review" description="Saving sends this back to the admin." optional>
+          <div className={styles.formGrid}>
             <div className={`${styles.field} ${styles.formGridFull}`}>
               <label className={styles.label} htmlFor="listing-reviewer-note">
                 Message to the reviewer (optional)
@@ -889,11 +909,11 @@ export function ListingForm({
                 resubmit button.
               </p>
             </div>
-          </>
+          </div>
+          </FormSection>
         )}
-      </div>
 
-      <div className={styles.formActions}>
+      <div className={fp.actions}>
         <button
           type="button"
           className={styles.cancelButton}
