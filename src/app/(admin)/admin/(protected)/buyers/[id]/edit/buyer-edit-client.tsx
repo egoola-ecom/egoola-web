@@ -7,6 +7,7 @@ import { AuthError, clearSession } from "@/lib/auth";
 import { FieldErrors, parseFieldErrors } from "@/lib/use-managed-list";
 import { pickChanged } from "../../../_shared/changed-fields";
 import { BuyerForm } from "../../buyer-form";
+import { FormPage } from "../../../_shared/form-page";
 import styles from "../../../management.module.css";
 
 /** Buyer Update page — reached only via the "Update" button on the Buyer
@@ -81,33 +82,21 @@ export function BuyerEditClient({ id }: { id: number }) {
   }
 
   return (
-    <div>
-      <button
-        type="button"
-        className={styles.backLink}
-        onClick={() => router.push(`/admin/buyers/${id}`)}
-      >
-        ← Back to Buyer Details
-      </button>
-
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>Update Buyer</h1>
-          <p className={styles.subtitle}>{buyer.name}</p>
-        </div>
-      </div>
-
-      <div className={styles.detailCard}>
-        <BuyerForm
-          mode="edit"
-          initial={buyer}
-          fieldErrors={fieldErrors}
-          formError={formError}
-          submitting={submitting}
-          onCancel={() => router.push(`/admin/buyers/${id}`)}
-          onSubmit={handleSubmit}
-        />
-      </div>
-    </div>
+    <FormPage
+      title="Update Buyer"
+      subtitle={buyer.name}
+      backLabel="Back to Buyer Details"
+      onBack={() => router.push(`/admin/buyers/${id}`)}
+    >
+      <BuyerForm
+        mode="edit"
+        initial={buyer}
+        fieldErrors={fieldErrors}
+        formError={formError}
+        submitting={submitting}
+        onCancel={() => router.push(`/admin/buyers/${id}`)}
+        onSubmit={handleSubmit}
+      />
+    </FormPage>
   );
 }

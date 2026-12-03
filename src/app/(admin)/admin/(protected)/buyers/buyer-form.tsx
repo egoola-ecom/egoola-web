@@ -10,6 +10,7 @@ import { EducationRepeater } from "../_shared/education-repeater";
 import { ExperienceRepeater } from "../_shared/experience-repeater";
 import { GeographyFields } from "../_shared/geography-fields";
 import { ProfilePictureField } from "../_shared/profile-picture-field";
+import { FormSection, formPageStyles as fp } from "../_shared/form-page";
 import { formatMoney, ReadonlyField } from "../_shared/readonly-field";
 import { parseTagList, TagListField } from "../_shared/tag-list-field";
 import styles from "../management.module.css";
@@ -103,8 +104,9 @@ export function BuyerForm({
 
   return (
     <form onSubmit={handleSubmit}>
-      {formError && <p className={styles.errorBanner}>{formError}</p>}
+      {formError && <p className={fp.error} role="alert">{formError}</p>}
 
+      <FormSection step={1} title="Account" description="Who the buyer is and how they log in.">
       <div className={styles.formGrid}>
         <ProfilePictureField
           fallbackName={initial?.name ?? "New Buyer"}
@@ -201,8 +203,8 @@ export function BuyerForm({
 
         {initial && (
           <>
-            <ReadonlyField label="Email" value={formatVerified(initial.email_verified_at)} />
-            <ReadonlyField label="Phone" value={formatVerified(initial.phone_verified_at)} />
+            <ReadonlyField label="Email verification" value={formatVerified(initial.email_verified_at)} />
+            <ReadonlyField label="Phone verification" value={formatVerified(initial.phone_verified_at)} />
             <ReadonlyField label="Wallet balance" value={formatMoney(initial.wallet_balance)} />
           </>
         )}
@@ -219,7 +221,11 @@ export function BuyerForm({
           />
         </div>
 
-        <p className={styles.sectionDivider}>Address</p>
+      </div>
+      </FormSection>
+
+      <FormSection step={2} title="Address" description="Where the buyer is based.">
+      <div className={styles.formGrid}>
 
         <div className={`${styles.field} ${styles.formGridFull}`}>
           <label className={styles.label} htmlFor="address_line">
@@ -234,8 +240,11 @@ export function BuyerForm({
         </div>
 
         <GeographyFields geo={geo} />
+      </div>
+      </FormSection>
 
-        <p className={styles.sectionDivider}>Skills &amp; interests</p>
+      <FormSection step={3} title="Skills & interests" description="Separate items with commas." optional>
+      <div className={styles.formGrid}>
 
         <TagListField
           id="skills"
@@ -252,12 +261,19 @@ export function BuyerForm({
           placeholder="Comma-separated, e.g. Travel, Cooking"
         />
 
-        <p className={styles.sectionDivider}>Work experience</p>
+      </div>
+      </FormSection>
+
+      <FormSection step={4} title="Work experience" description="Previous jobs and roles." optional>
         <ExperienceRepeater idPrefix="exp" value={experiences} onChange={setExperiences} />
+      </FormSection>
 
-        <p className={styles.sectionDivider}>Education</p>
+      <FormSection step={5} title="Education" description="Degrees and institutions." optional>
         <EducationRepeater idPrefix="edu" value={educations} onChange={setEducations} />
+      </FormSection>
 
+      <FormSection step={6} title="Documents" description="NID and other files." optional>
+      <div className={styles.formGrid}>
         <DocumentsSection
           idPrefix="buyer"
           existingMedia={initial?.media ?? []}
@@ -272,8 +288,12 @@ export function BuyerForm({
           onChangeNewDocuments={setNewDocuments}
         />
       </div>
+      </FormSection>
 
-      <div className={styles.formActions}>
+      <div className={fp.actions}>
+        <span className={fp.actionsNote}>
+          {mode === "create" ? "The buyer can log in right away." : "Only the fields you change are updated."}
+        </span>
         <button
           type="button"
           className={styles.cancelButton}
