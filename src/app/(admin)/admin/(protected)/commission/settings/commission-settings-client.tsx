@@ -10,59 +10,114 @@ import {
 } from "@/lib/admin-commission-api";
 import { apiErrorDetail } from "@/lib/api";
 import styles from "../../management.module.css";
+import { formPageStyles as fp } from "../../_shared/form-page";
+import c from "./commission-settings.module.css";
 
-const TYPES: { key: CatalogType; label: string; type: keyof PlatformSetting; rate: keyof PlatformSetting; cap: keyof PlatformSetting }[] = [
-  { key: "product", label: "Product", type: "product_commission_type", rate: "product_commission_rate", cap: "product_commission_cap" },
-  { key: "service", label: "Gig", type: "gig_commission_type", rate: "gig_commission_rate", cap: "gig_commission_cap" },
-  { key: "job", label: "Job", type: "job_commission_type", rate: "job_commission_rate", cap: "job_commission_cap" },
+const TYPES: { key: CatalogType; label: string; icon: string; blurb: string }[] = [
+  { key: "product", label: "Product", icon: "📦", blurb: "Taken from every product order a seller delivers." },
+  { key: "service", label: "Gig", icon: "🛠️", blurb: "Taken from every gig order a seller completes." },
+  { key: "job", label: "Job", icon: "💼", blurb: "Taken from the hired bid of a buyer's job." },
 ];
 
-function RateRow({
-  label, rateType, rateValue, capAmount, onChange,
+const SAMPLE = 1000;
+
+/** What the platform keeps on a SAMPLE-sized order under this setting. */
+function sampleCommission(rateType: RateType, rateValue: string, capAmount: string): number | null {
+  const rate = Number(rateValue);
+  if (!Number.isFinite(rate) || rateValue.trim() === "") return null;
+  let amount = rateType === "percentage" ? (SAMPLE * rate) / 100 : rate;
+  const cap = Number(capAmount);
+  if (capAmount.trim() !== "" && Number.isFinite(cap)) amount = Math.min(amount, cap);
+  return amount;
+}
+
+function RateCard({
+  label, icon, blurb, rateType, rateValue, capAmount, onChange,
 }: {
   label: string;
+  icon: string;
+  blurb: string;
   rateType: RateType;
   rateValue: string;
   capAmount: string;
   onChange: (next: { rateType: RateType; rateValue: string; capAmount: string }) => void;
 }) {
+  const id = `commission-${label.toLowerCase()}`;
+  const example = sampleCommission(rateType, rateValue, capAmount);
   return (
-    <div className={styles.formGrid} style={{ marginBottom: "1rem" }}>
-      <div className={styles.field}>
-        <label className={styles.label}>{label} type</label>
-        <select
-          className={styles.input}
-          value={rateType}
-          onChange={(e) => onChange({ rateType: e.target.value as RateType, rateValue, capAmount })}
-        >
-          <option value="percentage">Percentage</option>
-          <option value="fixed">Fixed</option>
-        </select>
+    <section className={fp.card}>
+      <div className={`${fp.cardHead} ${c.cardHeadTop}`}>
+        <span className={c.icon} aria-hidden="true">
+          {icon}
+        </span>
+        <div>
+          <h2 className={fp.cardTitle}>{label} commission</h2>
+          <p className={fp.cardDesc}>{blurb}</p>
+        </div>
+        <div className={c.seg} role="group" aria-label={`${label} commission type`}>
+          {(["percentage", "fixed"] as RateType[]).map((value) => (
+            <button
+              key={value}
+              type="button"
+              className={c.segBtn}
+              aria-pressed={rateType === value}
+              onClick={() => onChange({ rateType: value, rateValue, capAmount })}
+            >
+              {value === "percentage" ? "Percentage" : "Fixed amount"}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className={styles.field}>
-        <label className={styles.label}>{label} rate {rateType === "percentage" ? "(%)" : "(amount)"}</label>
-        <input
-          className={styles.input}
-          type="number"
-          step="0.01"
-          min="0"
-          value={rateValue}
-          onChange={(e) => onChange({ rateType, rateValue: e.target.value, capAmount })}
-        />
+
+      <div className={c.row}>
+        <div>
+          <label className={c.label} htmlFor={`${id}-rate`}>
+            Rate
+          </label>
+          <div className={c.inputWrap}>
+            <input
+              id={`${id}-rate`}
+              className={c.input}
+              type="number"
+              step="0.01"
+              min="0"
+              value={rateValue}
+              onChange={(e) => onChange({ rateType, rateValue: e.target.value, capAmount })}
+            />
+            <span className={c.suffix}>{rateType === "percentage" ? "%" : "৳"}</span>
+          </div>
+          <p className={c.hint}>
+            {rateType === "percentage" ? "Share of the order the platform keeps." : "Flat amount kept per order."}
+          </p>
+        </div>
+        <div>
+          <label className={c.label} htmlFor={`${id}-cap`}>
+            Cap <span style={{ textTransform: "none", fontWeight: 500, color: "#78897f" }}>(optional)</span>
+          </label>
+          <div className={c.inputWrap}>
+            <input
+              id={`${id}-cap`}
+              className={c.input}
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="No cap"
+              value={capAmount}
+              onChange={(e) => onChange({ rateType, rateValue, capAmount: e.target.value })}
+            />
+            <span className={c.suffix}>৳</span>
+          </div>
+          <p className={c.hint}>The most the platform keeps on one order. Leave empty for no limit.</p>
+        </div>
       </div>
-      <div className={styles.field}>
-        <label className={styles.label}>{label} cap (optional)</label>
-        <input
-          className={styles.input}
-          type="number"
-          step="0.01"
-          min="0"
-          placeholder="No cap"
-          value={capAmount}
-          onChange={(e) => onChange({ rateType, rateValue, capAmount: e.target.value })}
-        />
+
+      <div className={c.preview}>
+        <span>Example: on a ৳{SAMPLE.toLocaleString()} order the platform keeps</span>
+        <span className={c.previewValue}>
+          {example == null ? "—" : `৳${example.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
+        </span>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -118,56 +173,78 @@ export function CommissionSettingsClient() {
   if (loading) return <p className={styles.stateRow}>Loading…</p>;
 
   return (
-    <div>
-      <div className={styles.pageHeading}>
-        <div>
-          <h1 className={styles.title}>Commission Settings</h1>
-          <p className={styles.subtitle}>Platform-wide commission rates per catalog type, and the return-protection window.</p>
-        </div>
+    <div className={fp.page}>
+      <div className={fp.head}>
+        <h1 className={fp.title}>Commission Settings</h1>
+        <p className={fp.subtitle}>
+          What the platform keeps from each catalog type, and how long a commission is held back after delivery.
+        </p>
       </div>
 
-      {error && <p className={styles.errorBanner}>{error}</p>}
-      {notice && <p className={styles.stateRow}>{notice}</p>}
-
-      <div className={styles.tableWrap} style={{ padding: "1.5rem" }}>
-        {TYPES.map(({ key, label }) => (
-          <RateRow
-            key={key}
-            label={label}
-            rateType={rows[key].rateType}
-            rateValue={rows[key].rateValue}
-            capAmount={rows[key].capAmount}
-            onChange={(next) => setRows((current) => ({ ...current, [key]: next }))}
-          />
-        ))}
-
-        <div className={styles.field} style={{ maxWidth: "280px" }}>
-          <label className={styles.label}>Return-protection window (days)</label>
-          <input
-            className={styles.input}
-            type="number"
-            min="0"
-            value={returnWindowDays}
-            onChange={(e) => setReturnWindowDays(e.target.value)}
-          />
-          <p className={styles.fieldHint}>
-            A commission event isn&apos;t selectable for a Withdrawal or Commission Payment until this many days after
-            the order was delivered/completed.
-          </p>
-        </div>
-
-        <div className={styles.formActions} style={{ marginTop: "1rem" }}>
-          <button type="button" className={styles.submitButton} disabled={saving} onClick={() => void submit()}>
-            {saving ? "Saving…" : "Save"}
-          </button>
-        </div>
-      </div>
-
-      {settings && (
-        <p className={styles.secondaryText} style={{ marginTop: "0.75rem" }}>
-          Last updated {new Date(settings.updated_at).toLocaleString()}
+      {error && (
+        <p className={fp.error} role="alert">
+          {error}
         </p>
       )}
+      {notice && (
+        <p className={c.notice} role="status">
+          {notice}
+        </p>
+      )}
+
+      {TYPES.map(({ key, label, icon, blurb }) => (
+        <RateCard
+          key={key}
+          label={label}
+          icon={icon}
+          blurb={blurb}
+          rateType={rows[key].rateType}
+          rateValue={rows[key].rateValue}
+          capAmount={rows[key].capAmount}
+          onChange={(next) => setRows((current) => ({ ...current, [key]: next }))}
+        />
+      ))}
+
+      <section className={fp.card}>
+        <div className={`${fp.cardHead} ${c.cardHeadTop}`}>
+          <span className={c.icon} aria-hidden="true">
+            ⏳
+          </span>
+          <div>
+            <h2 className={fp.cardTitle}>Return protection</h2>
+            <p className={fp.cardDesc}>How long a commission is held back after an order is delivered.</p>
+          </div>
+        </div>
+        <div style={{ maxWidth: "18rem" }}>
+          <label className={c.label} htmlFor="commission-return-days">
+            Window
+          </label>
+          <div className={c.inputWrap}>
+            <input
+              id="commission-return-days"
+              className={c.input}
+              type="number"
+              min="0"
+              value={returnWindowDays}
+              onChange={(e) => setReturnWindowDays(e.target.value)}
+            />
+            <span className={c.suffix}>days</span>
+          </div>
+          <p className={c.hint}>
+            A commission event isn&apos;t selectable for a Withdrawal or Commission Payment until this many days
+            after the order was delivered or completed.
+          </p>
+        </div>
+      </section>
+
+      <div className={fp.actions}>
+        <span className={c.updated}>
+          {settings ? `Last updated ${new Date(settings.updated_at).toLocaleString()}` : ""}
+        </span>
+        <button type="button" className={styles.submitButton} disabled={saving} onClick={() => void submit()}>
+          {saving ? "Saving…" : "Save settings"}
+        </button>
+      </div>
     </div>
   );
 }
