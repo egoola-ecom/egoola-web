@@ -124,6 +124,7 @@ const OPERATE_NAV: NavItem[] = [
   { href: PAYMENTS_HREF, label: "Payments", icon: "payments" },
   { href: "/seller/reviews", label: "Reviews", icon: "reviews" },
   { href: "/seller/wallet", label: "Wallet", icon: "wallet" },
+  { href: "/seller/messages", label: "Messages", icon: "messages" },
 ];
 
 const ACCOUNT_NAV: NavLeaf[] = [
