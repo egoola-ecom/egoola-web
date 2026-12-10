@@ -187,3 +187,32 @@ export const ENDPOINTS = {
     },
   },
 } as const;
+
+/**
+ * egoola-chat-service (NestJS + MongoDB) — a separate service from
+ * egoola-server, resolved against CHAT_API_BASE_URL (env.ts), never
+ * API_BASE_URL. Kept out of ENDPOINTS above so a path here is never
+ * mistaken for one relative to the Django API root. No trailing slash on
+ * any of these — Nest's routes don't use Django's convention.
+ */
+export const CHAT_ENDPOINTS = {
+  buyer: {
+    chats: "/buyer/chats",
+    unreadCount: "/buyer/chats/unread-count",
+    initiate: "/buyer/chats/initiate",
+    messages: (roomId: string) => `/buyer/chats/${roomId}/messages`,
+    attachments: (roomId: string) => `/buyer/chats/${roomId}/attachments`,
+    seen: (roomId: string) => `/buyer/chats/${roomId}/seen`,
+    archive: (roomId: string) => `/buyer/chats/${roomId}/archive`,
+    unarchive: (roomId: string) => `/buyer/chats/${roomId}/unarchive`,
+  },
+  seller: {
+    chats: "/seller/chats",
+    unreadCount: "/seller/chats/unread-count",
+    messages: (roomId: string) => `/seller/chats/${roomId}/messages`,
+    attachments: (roomId: string) => `/seller/chats/${roomId}/attachments`,
+    seen: (roomId: string) => `/seller/chats/${roomId}/seen`,
+    archive: (roomId: string) => `/seller/chats/${roomId}/archive`,
+    unarchive: (roomId: string) => `/seller/chats/${roomId}/unarchive`,
+  },
+} as const;
