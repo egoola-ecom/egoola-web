@@ -102,6 +102,7 @@ export const ENDPOINTS = {
       events: resource("/seller/commission-events/"),
       payoutRequests: resource("/seller/payout-requests/"),
     },
+    guide: resource("/seller/guides/"),
   },
 
   admin: {

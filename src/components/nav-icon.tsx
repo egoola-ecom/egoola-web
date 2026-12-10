@@ -9,6 +9,7 @@ const ICONS: Record<string, string> = {
   wallet: "M3 7a2 2 0 012-2h14v4M3 7v11a2 2 0 002 2h16V9H5a2 2 0 01-2-2zM16 14.5h.01",
   profile: "M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z",
   password: "M5 11h14v10H5zM8 11V7a4 4 0 018 0v4M12 15v2",
+  guide: "M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5zM9 7h7M9 11h5",
   dot: "M12 12h.01",
   chevron: "M9 6l6 6-6 6",
 };

@@ -131,6 +131,11 @@ const ACCOUNT_NAV: NavLeaf[] = [
   { href: "/seller/password", label: "Password", icon: "password" },
 ];
 
+/** Shown to every seller, whatever their status — a pending/locked seller
+ * especially needs this, so it isn't gated behind `can_operate` like
+ * OPERATE_NAV is. */
+const GUIDE_NAV: NavLeaf = { href: "/seller/guide", label: "Guide", icon: "guide" };
+
 /** Same red/amber/green convention as `sellerStatusClass` in
  * `listing-status.tsx`, applied to the account as a whole instead of to one
  * listing/gig. */
@@ -285,6 +290,7 @@ export default function SellerLayout({
                 </div>
               );
             })}
+            {renderLeaf(GUIDE_NAV, false)}
             {me.can_operate && <div className={shell.navSectionLabel}>Account</div>}
             {ACCOUNT_NAV.map((item) => renderLeaf(item, false))}
           </nav>
