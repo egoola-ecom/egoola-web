@@ -139,6 +139,7 @@ export const ENDPOINTS = {
       reject: (id: Id) => `/bidding/bids/${id}/reject/`,
     },
     dashboard: { summary: "/dashboard/summary/" },
+    guide: resource("/admin-guide/"),
     orders: {
       ...resource("/orders/orders/"),
       paymentStatus: (id: Id) => `/orders/orders/${id}/payment-status/`,

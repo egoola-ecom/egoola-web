@@ -25,6 +25,7 @@ const ICONS: Record<string, string> = {
   catalog: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   listing: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
   cms: "M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z",
+  guide: "M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5zM9 7h7M9 11h5",
   dot: "M12 12h.01",
   chevron: "M9 6l6 6-6 6",
 };
@@ -171,6 +172,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/admin/geography", label: "Geography", icon: "geography" },
   { href: "/admin/payment-gateways", label: "Payment Gateways", icon: "payments" },
   { href: "/admin/cms", label: "CMS", icon: "cms" },
+  { href: "/admin/guide", label: "Admin Guide", icon: "guide" },
 ];
 
 /** A parent entry must not light up while a sibling page that lives under its

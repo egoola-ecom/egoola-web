@@ -1,0 +1,173 @@
+.wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.subNav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 0 0 15rem;
+  position: sticky;
+  top: 1.5rem;
+  padding: 0.6rem;
+  border-radius: 0.9rem;
+  background: #fff;
+  border: 1px solid var(--brand-border);
+}
+
+.navLink {
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #4a524d;
+}
+
+.navLink:hover {
+  background: var(--surface-muted);
+  color: #0f1f18;
+}
+
+.navLinkActive,
+.navLinkActive:hover {
+  background: color-mix(in srgb, var(--brand-green) 16%, #fff);
+  color: #0f1f18;
+  font-weight: 700;
+}
+
+.navError {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.82rem;
+  color: #a3372f;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+.state {
+  margin: 0;
+  padding: 1.5rem;
+  font-size: 0.92rem;
+  color: #6b716d;
+}
+
+.article {
+  background: #fff;
+  border: 1px solid var(--brand-border);
+  border-radius: 0.9rem;
+  padding: 1.8rem 2rem;
+}
+
+.title {
+  margin: 0 0 1.2rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0f1f18;
+}
+
+/* Raw markdown from docs/*.md: plain, readable typography — no fancy
+ * block schema, just headings/paragraphs/lists/tables/code as written. */
+.prose {
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: #27312b;
+}
+
+.prose :global(h1),
+.prose :global(h2),
+.prose :global(h3) {
+  margin: 1.6rem 0 0.7rem;
+  font-weight: 700;
+  color: #0f1f18;
+}
+
+.prose :global(h1) {
+  font-size: 1.3rem;
+}
+
+.prose :global(h2) {
+  font-size: 1.15rem;
+}
+
+.prose :global(h3) {
+  font-size: 1.02rem;
+}
+
+.prose :global(p) {
+  margin: 0.6rem 0;
+}
+
+.prose :global(ul),
+.prose :global(ol) {
+  margin: 0.6rem 0;
+  padding-left: 1.4rem;
+}
+
+.prose :global(li) {
+  margin: 0.25rem 0;
+}
+
+.prose :global(a) {
+  color: var(--brand-green-dark);
+}
+
+.prose :global(hr) {
+  margin: 1.4rem 0;
+  border: none;
+  border-top: 1px solid var(--brand-border);
+}
+
+.prose :global(code) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.86em;
+  background: var(--surface-muted);
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
+}
+
+.prose :global(pre) {
+  margin: 0.8rem 0;
+  padding: 0.9rem 1rem;
+  border-radius: 0.6rem;
+  background: #0f1f18;
+  color: #e7f3ec;
+  overflow-x: auto;
+}
+
+.prose :global(pre code) {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.prose :global(table) {
+  width: 100%;
+  margin: 0.8rem 0;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.prose :global(th),
+.prose :global(td) {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--brand-border);
+  text-align: left;
+}
+
+.prose :global(th) {
+  background: var(--surface-muted);
+  font-weight: 600;
+}
+
+.prose :global(blockquote) {
+  margin: 0.8rem 0;
+  padding: 0.4rem 0.9rem;
+  border-left: 3px solid var(--brand-green);
+  background: var(--surface-muted);
+  color: #4a524d;
+}
