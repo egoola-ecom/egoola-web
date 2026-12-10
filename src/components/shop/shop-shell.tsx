@@ -7,6 +7,7 @@ import { listCategories } from "@/lib/buyer/public-categories-api";
 import { resolveMediaUrl } from "@/lib/env";
 import type { PublicCategory } from "@/lib/buyer/types";
 import { useCartSummary } from "@/lib/buyer/store/cart-badge";
+import { useUnreadMessageCount } from "@/lib/buyer/store/chat-badge";
 import { CartMenu } from "./browse/cart-menu";
 import { SHOP } from "./shop-links";
 
@@ -20,6 +21,7 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);
   const cartSummary = useCartSummary();
   const cartCount = cartSummary?.item_count ?? 0;
+  const unreadMessages = useUnreadMessageCount();
   const [catOpen, setCatOpen] = useState(false);
   const [sideOpen, setSideOpen] = useState(false);
   const [mobilePane, setMobilePane] = useState<"menu" | "category">("menu");
@@ -130,6 +132,9 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
                   <div className="dropdown">
                     <Link className="nav-link menu-icon" href={session ? SHOP.messages : SHOP.login}>
                       <i className="far fa-comment-dots" /> Messages
+                      {!!unreadMessages && unreadMessages > 0 && (
+                        <span className="badge badge-success ml-1" data-testid="messages-badge">{unreadMessages}</span>
+                      )}
                     </Link>
                   </div>
                 </li>
@@ -240,7 +245,14 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
           </li>
           <li className="flex-fill">
             <Link href={session ? SHOP.messages : SHOP.login} onClick={closeAll}>
-              <div className="msg-icon"><i className="far fa-comment-dots" /></div>
+              <div className="msg-icon position-relative">
+                <i className="far fa-comment-dots" />
+                {!!unreadMessages && unreadMessages > 0 && (
+                  <span className="badge badge-success" data-testid="messages-badge-mobile" style={{ position: "absolute", top: -6, right: -10 }}>
+                    {unreadMessages}
+                  </span>
+                )}
+              </div>
               <div><span>Message</span></div>
             </Link>
           </li>

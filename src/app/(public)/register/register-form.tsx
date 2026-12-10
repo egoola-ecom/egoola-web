@@ -25,6 +25,8 @@ const SHOWN_KEYS = new Set([
   "name",
   "phone",
   "password",
+  "confirm_password",
+  "terms",
   "email",
   "profile_pic",
   "description",
@@ -89,7 +91,12 @@ export function RegisterForm({ next }: { next?: string }) {
     const problems: FieldErrors = {};
     if (!text("name")) problems.name = ["This field is required."];
     if (!text("phone")) problems.phone = ["This field is required."];
-    if (!String(data.get("password") ?? "")) problems.password = ["This field is required."];
+    const password = String(data.get("password") ?? "");
+    if (!password) problems.password = ["This field is required."];
+    const confirmPassword = String(data.get("confirm_password") ?? "");
+    if (!confirmPassword) problems.confirm_password = ["Please confirm your password."];
+    else if (password !== confirmPassword) problems.confirm_password = ["Passwords do not match."];
+    if (!data.get("terms")) problems.terms = ["You must accept the Terms & Conditions to continue."];
     if (profilePic) {
       if (!PROFILE_PIC_TYPES.includes(profilePic.type)) {
         problems.profile_pic = [`${profilePic.name}: only JPG, PNG or WEBP files are accepted.`];
@@ -227,6 +234,15 @@ export function RegisterForm({ next }: { next?: string }) {
               </button>
             </div>
           </Field>
+          <Field id="reg-confirm-password" label="Confirm password" required error={err("confirm_password")}>
+            <input
+              id="reg-confirm-password"
+              name="confirm_password"
+              type={showPassword ? "text" : "password"}
+              className={inputClass(Boolean(err("confirm_password")))}
+              autoComplete="new-password"
+            />
+          </Field>
           <Field
             id="reg-email"
             label="Email (optional)"
@@ -300,6 +316,18 @@ export function RegisterForm({ next }: { next?: string }) {
           </div>
         </details>
       </section>
+
+      <Field id="reg-terms" label="" error={err("terms")}>
+        <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontWeight: "normal" }}>
+          <input id="reg-terms" name="terms" type="checkbox" value="true" />
+          <span>
+            I agree to the{" "}
+            <Link href="/buyer/terms" target="_blank" className={login.signupLink}>
+              Terms &amp; Conditions
+            </Link>
+          </span>
+        </label>
+      </Field>
 
       <div className={styles.submitRow}>
         <button type="submit" className={login.submit} disabled={submitting}>

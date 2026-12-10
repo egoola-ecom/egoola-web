@@ -68,7 +68,7 @@ export function GigCard({ gig }: { gig: GigRow }) {
                 <i className="fas fa-heart" /> Like
               </a>
             </div>
-            <Link href={`/buyer/hire/${gig.id}`}>
+            <Link href={href}>
               <i className="fas fa-hand-holding-usd" /> Order
             </Link>
             <a
