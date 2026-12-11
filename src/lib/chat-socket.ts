@@ -38,7 +38,16 @@ export type ChatSocket = Socket<ChatServerEvents, ChatClientEvents>;
  * custom headers on a websocket handshake). */
 export function connectChatSocket(actorType: ActorType): ChatSocket {
   const session = getSession(actorType);
-  return io(`${CHAT_API_BASE_URL}/chat`, {
+  // CHAT_API_BASE_URL may itself carry a path (e.g. the chat service mounted
+  // at "https://dev.egoola.com/ct" behind the same domain, rather than its
+  // own subdomain). That path isn't the socket.io namespace — the server's
+  // gateway namespace is always "/chat" — so it has to become the engine.io
+  // `path` option instead, or the client requests the wrong HTTP path and
+  // the namespace sent to the server is wrong too.
+  const base = new URL(CHAT_API_BASE_URL);
+  const socketPath = `${base.pathname === "/" ? "" : base.pathname}/socket.io`;
+  return io(`${base.origin}/chat`, {
+    path: socketPath,
     auth: { token: session?.access ?? "" },
     transports: ["websocket"],
   });
