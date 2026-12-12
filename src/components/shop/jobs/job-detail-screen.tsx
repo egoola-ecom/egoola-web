@@ -22,6 +22,7 @@ import { Pager } from "../browse/pager";
 import { PRICE_UNIT, taka } from "../money";
 import { SHOP } from "../shop-links";
 import { BID_STATUS, JobStatusBadge, dateText } from "./job-status";
+import { MessageSellerButton } from "../messages/message-seller-button";
 
 const BID_PAGE_SIZE = 10;
 const priceText = (price: string, type: string) =>
@@ -49,6 +50,13 @@ function BidCard({
         <span className={`badge ${BID_STATUS[bid.status] ?? "badge-light"} p-2`} data-testid="bid-status">
           {bid.status}
         </span>
+      </div>
+      <div className="mb-2">
+        <MessageSellerButton
+          sellerId={bid.bidder.id}
+          sellerName={bid.bidder.name}
+          className="btn btn-light border btn-sm"
+        />
       </div>
       <div className="small text-muted">Bid placed {dateText(bid.created_at)}</div>
       {bid.description && <p className="mt-2 mb-2">{bid.description}</p>}

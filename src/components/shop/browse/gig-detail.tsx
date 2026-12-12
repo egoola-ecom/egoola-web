@@ -12,6 +12,7 @@ import { ListingReviews } from "./listing-reviews";
 import { SellerBlock, placeText } from "./seller-block";
 import { AddToCart } from "./add-to-cart";
 import { CartStatus } from "./cart-status";
+import { MessageSellerButton } from "../messages/message-seller-button";
 
 const RATE_LABEL: Record<string, string> = {
   hourly: "Hourly",
@@ -86,6 +87,9 @@ export function GigDetail({ id }: { id: number }) {
           </p>
           <hr />
           <SellerBlock seller={gig.seller} />
+          <div className="mt-2">
+            <MessageSellerButton sellerId={gig.seller.id} gigId={gig.id} sellerName={gig.seller.name} />
+          </div>
         </div>
       </div>
 

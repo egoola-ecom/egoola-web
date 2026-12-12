@@ -13,6 +13,7 @@ import { ListingReviews } from "./listing-reviews";
 import { SellerBlock, placeText } from "./seller-block";
 import { AddToCart } from "./add-to-cart";
 import { CartStatus } from "./cart-status";
+import { MessageSellerButton } from "../messages/message-seller-button";
 
 interface AttributeChoice {
   id: number;
@@ -224,6 +225,15 @@ export function ProductDetail({ id }: { id: number }) {
           </p>
           <hr />
           <SellerBlock seller={product.seller} />
+          {product.seller && (
+            <div className="mt-2">
+              <MessageSellerButton
+                sellerId={product.seller.id}
+                listingId={product.id}
+                sellerName={product.seller.name}
+              />
+            </div>
+          )}
           {place && (
             <p className="mt-2 mb-0 text-muted">
               <i className="fas fa-map-marker-alt" /> {place}

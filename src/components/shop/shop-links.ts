@@ -7,6 +7,7 @@ export const SHOP = {
   favourites: "/buyer/favourites",
   notifications: "/buyer/notifications",
   messages: "/buyer/messages",
+  messageRoom: (roomId: string) => `/buyer/messages/${roomId}`,
   orders: "/buyer/orders",
   order: (id: number) => `/buyer/orders/${id}`,
   checkout: (type: string, sellerId: number) => `/buyer/checkout?type=${type}&seller=${sellerId}`,

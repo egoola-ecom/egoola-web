@@ -5,6 +5,7 @@ import { getPublicSeller } from "@/lib/buyer/public-sellers-api";
 import { resolveMediaUrl } from "@/lib/env";
 import { SHOP } from "../shop-links";
 import { DetailMessage, useDetail } from "./use-detail";
+import { MessageSellerButton } from "../messages/message-seller-button";
 
 function Row({ label, value }: { label: string; value: string | null | undefined }) {
   if (!value) return null;
@@ -77,6 +78,9 @@ export function SellerPage({ id }: { id: number }) {
               </>
             )}
           </p>
+        </div>
+        <div className="col-auto">
+          <MessageSellerButton sellerId={seller.id} sellerName={seller.name} className="btn btn-success" />
         </div>
       </div>
 
